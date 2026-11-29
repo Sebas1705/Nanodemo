@@ -1,88 +1,94 @@
-# Distribución del APK
+# APK distribution
 
-Una sola vía, disparada solo por un tag `vX.Y.Z` (o el workflow a mano indicando la versión):
-compila el APK release firmado (`.github/actions/build-release-apk`) y lo sube a Firebase App
-Distribution con el `versionName` limpio (sin sufijo). **No se publica ninguna GitHub Release ni
-artefacto**: el repo es público y el APK lleva claves reales compiladas (ver "Secretos dentro del
-APK"), así que solo se reparte por Firebase a los testers.
+> Versión en español: [DISTRIBUTION.es.md](DISTRIBUTION.es.md)
+
+One path only, triggered by a `vX.Y.Z` tag (or by running the workflow by hand with a version): it
+builds the signed release APK (`.github/actions/build-release-apk`) and uploads it to Firebase App
+Distribution with a clean `versionName` (no suffix). **No GitHub Release or artifact is published**:
+the repo is public and the APK has real keys compiled in (see "Secrets inside the APK"), so it is
+only handed out through Firebase, to testers.
 
 | | |
 |---|---|
 | Workflow | `.github/workflows/release-apk.yml` |
-| Disparador | tag `vX.Y.Z` / manual (con versión) |
-| Resultado | El APK en Firebase App Distribution (grupo `testers`, o la variable `FIREBASE_TESTER_GROUP`). Sin GitHub Release |
-| `versionName` | la versión del tag, sin sufijo |
+| Trigger | tag `vX.Y.Z` / manual (with a version) |
+| Result | The APK in Firebase App Distribution (group `testers`, or the `FIREBASE_TESTER_GROUP` variable). No GitHub Release |
+| `versionName` | the tag's version, no suffix |
 | `versionCode` | `<run_number>` |
-| Secretos extra | `FIREBASE_SERVICE_ACCOUNT_JSON` |
+| Extra secrets | `FIREBASE_SERVICE_ACCOUNT_JSON` |
 
-Antes había una segunda vía (`distribute.yml`) que subía un build a Firebase en cada push a
-`main`, con `versionName` `<último tag>-dev.<run_number>` — se sacó a propósito: solo lo que
-se decide marcar con un tag llega a los testers, nunca un build de paso sin versión.
+There used to be a second path (`distribute.yml`) that uploaded a build to Firebase on every push to
+`main`, with `versionName` `<last tag>-dev.<run_number>`. It was removed on purpose: only what you
+decide to mark with a tag reaches testers, never an unversioned in-between build.
 
-## Secretos en Doppler
+## Secrets in Doppler
 
-En GitHub solo hace falta un secreto, `DOPPLER_TOKEN` (service token de solo lectura de
-`nanodemo/prd`). El resto sale de Doppler:
+GitHub needs only one secret, `DOPPLER_TOKEN` (a read-only service token for `nanodemo/prd`). The
+rest comes from Doppler:
 
-| Secreto | Uso |
+| Secret | Use |
 |---|---|
-| `GEMINI_API_KEY`, `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID`, `MEDIAPIPE_*` | Se compilan en `BuildConfig` (tiers B, C, E) |
-| `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD` | Firma del APK |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | Paso de Firebase App Distribution |
+| `GEMINI_API_KEY`, `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID`, `MEDIAPIPE_*` | Compiled into `BuildConfig` (tiers B, C, E) |
+| `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD` | APK signing |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase App Distribution step |
 
-La acción compuesta comprueba antes de compilar que existan todos y falla con el nombre
-exacto del que falta.
+Before building, the composite action checks that all of them exist and fails with the exact name
+of the one that is missing.
 
-### Keystore fijo (una vez)
+### Fixed keystore (one time)
 
-Sin keystore fijo cada runner firmaría con una key de debug distinta y nadie podría
-actualizar la app sin desinstalar.
+Without a fixed keystore every runner would sign with a different debug key and nobody could update
+the app without uninstalling it.
 
 ```powershell
 & "$env:USERPROFILE\.jdks\jdk-21.0.12.1+1\bin\keytool.exe" -genkeypair -v -keystore nanodemo-release.jks -alias nanodemo -keyalg RSA -keysize 2048 -validity 10000
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("nanodemo-release.jks")) | doppler secrets set SIGNING_KEYSTORE_BASE64 -p nanodemo -c prd
 ```
 
-`*.jks` y `*.keystore` están en `.gitignore`. Guardá una copia del `.jks` **fuera del repo**:
-si se pierde, no se puede regenerar la misma firma. Ojo al pasar contraseñas por pipe en
-PowerShell 5.1: añade `\r\n` al final; conviene comprobar la longitud del secreto guardado.
+`*.jks` and `*.keystore` are in `.gitignore`. Keep a copy of the `.jks` **outside the repo**: if it
+is lost, the same signature cannot be regenerated. Careful when piping passwords in PowerShell 5.1:
+it appends `\r\n`; check the length of the stored secret.
 
 ## Firebase App Distribution
 
-1. **Cuenta de servicio** en Google Cloud (proyecto de Firebase) con el rol
-   **Firebase App Distribution Admin**; clave JSON → `FIREBASE_SERVICE_ACCOUNT_JSON`. No usar
-   la cuenta del Admin SDK (permisos más amplios de lo necesario).
-2. **App Distribution** habilitado en la consola de Firebase y un **grupo de testers** con
-   alias `testers` (o cualquier otro, con la variable de repo `FIREBASE_TESTER_GROUP`).
-3. `DOPPLER_TOKEN` en GitHub (Settings → Secrets and variables → Actions).
+1. A **service account** in Google Cloud (the Firebase project) with the **Firebase App
+   Distribution Admin** role; its JSON key goes in `FIREBASE_SERVICE_ACCOUNT_JSON`. Do not use the
+   Admin SDK account (broader permissions than needed).
+2. **App Distribution** enabled in the Firebase console and a **tester group** with the alias
+   `testers` (or any other, through the `FIREBASE_TESTER_GROUP` repo variable).
+3. `DOPPLER_TOKEN` in GitHub (Settings → Secrets and variables → Actions).
 
-## Publicar una versión
+The upload step runs a pinned `firebase-tools` version through `npx` (see `release-apk.yml`), and the
+actions in that workflow and in the composite action are pinned by commit SHA, because that job holds
+the service-account key. Bump them deliberately.
+
+## Publishing a version
 
 ```bash
 git tag v1.2.0
 git push origin v1.2.0
 ```
 
-o Actions → **Release APK** → *Run workflow* con `1.2.0` (no crea el tag: solo compila y
-distribuye; el tag lo pones tú si quieres marcar el commit). El workflow valida el formato
-(`X.Y.Z` o `X.Y.Z-sufijo`), rechaza una versión cuyo tag ya existe y sube el APK a Firebase
-App Distribution con `versionName` = la versión, sin sufijo `-dev`.
+or Actions → **Release APK** → *Run workflow* with `1.2.0` (it does not create the tag: it only
+builds and distributes; you add the tag yourself if you want to mark the commit). The workflow
+validates the format (`X.Y.Z` or `X.Y.Z-suffix`), rejects a version whose tag already exists and
+uploads the APK to Firebase App Distribution with `versionName` = the version, no `-dev` suffix.
 
-Requiere `DOPPLER_TOKEN` y `FIREBASE_SERVICE_ACCOUNT_JSON`; el workflow solo pide permiso
-`contents: read`. El tag `models-v1` (modelos de MediaPipe) no dispara este workflow: el
-patrón es `v*`. Las GitHub Releases `v0.1.0`–`v0.9.0` se borraron al hacer público el repo (sus
-APK llevaban claves reales); los tags se conservan.
+It needs `DOPPLER_TOKEN` and `FIREBASE_SERVICE_ACCOUNT_JSON`; the workflow only asks for the
+`contents: read` permission. The `models-v1` tag (MediaPipe models) does not trigger this workflow:
+the pattern is `v*`. The GitHub Releases `v0.1.0`–`v0.9.0` were deleted when the repo was made
+public (their APKs had real keys); the tags are kept.
 
-## Secretos dentro del APK
+## Secrets inside the APK
 
-`GEMINI_API_KEY`, `BRAVE_SEARCH_API_KEY` y las claves de Firebase se
-compilan en `BuildConfig`: cualquiera con el APK puede extraerlos. Doppler protege dónde viven
-los secretos, no lo que acaba dentro del APK. Por eso el repo (público) **no** publica APK en
-GitHub Releases ni como artefacto de Actions: el APK solo va a Firebase App Distribution, a
-gente de confianza. Aun así, un tester puede extraer las claves: restríngelas en sus consolas
-(Gemini/Firebase por app y paquete, topes de gasto) y rótalas si un APK se filtra. Como el repo
-ya es público, `MEDIAPIPE_MODEL_TOKEN` ya no hace falta para descargar `models-v1` (se quitó de
-Doppler y de los secretos que exige la acción; el código lo trata como opcional).
+`GEMINI_API_KEY`, `BRAVE_SEARCH_API_KEY` and the Firebase keys are compiled into `BuildConfig`:
+anyone with the APK can extract them. Doppler protects where the secrets live, not what ends up
+inside the APK. That is why the (public) repo does **not** publish APKs in GitHub Releases or as an
+Actions artifact: the APK only goes to Firebase App Distribution, to trusted people. Even so, a
+tester can extract the keys: restrict them in their consoles (Gemini/Firebase per app and package,
+spending caps) and rotate them if an APK leaks. Since the repo is now public, `MEDIAPIPE_MODEL_TOKEN`
+is no longer needed to download `models-v1` (it was removed from Doppler and from the secrets the
+action requires; the code treats it as optional).
 
 ## Runner choice (CI and release builds)
 
@@ -98,20 +104,18 @@ untrusted fork code. The release job still uploads only to Firebase App Distribu
 publishing changes. The PC image has JDK 21 and the Android command-line tools but no Docker and not
 necessarily Node, so the release workflow sets Node up with `actions/setup-node`.
 
-## Llevarlo al template
+## Taking it to the template
 
-Los dos archivos son independientes del contenido de la app (solo asumen un módulo `:app`
-y Doppler):
+The two files are independent of the app's content (they only assume an `:app` module and Doppler):
 
 ```
-.github/actions/build-release-apk/action.yml   # build + firma
-.github/workflows/release-apk.yml              # build + distribución (Firebase)
+.github/actions/build-release-apk/action.yml   # build + signing
+.github/workflows/release-apk.yml              # build + distribution (Firebase)
 ```
 
-Al copiarlos hay que cambiar: el nombre de la app (si lo usas en notas),
-la lista de secretos que verifica la acción (`action.yml`) y el
-`VERSION_CODE` / `VERSION_NAME` que lee `app/build.gradle.kts` (ver su cabecera). El template
-ya tiene un `release.yml` propio para releases de la plantilla (`vYYYY.MM.PATCH` + CHANGELOG):
-no se pisa, el APK usa `release-apk.yml`. Por eso sus tags también coinciden con `v*`; si el
-template publica tags de plantilla y de APK en el mismo repo, hay que separar los patrones
-(p. ej. `app-v*` para el APK).
+When copying them, change: the app name (if used in notes), the list of secrets the action verifies
+(`action.yml`) and the `VERSION_CODE` / `VERSION_NAME` that `app/build.gradle.kts` reads (see its
+header). The template already has its own `release.yml` for template releases (`vYYYY.MM.PATCH` +
+CHANGELOG): it is not overwritten, the APK uses `release-apk.yml`. That is why its tags also match
+`v*`; if the template publishes template tags and APK tags in the same repo, the patterns have to be
+separated (e.g. `app-v*` for the APK).
