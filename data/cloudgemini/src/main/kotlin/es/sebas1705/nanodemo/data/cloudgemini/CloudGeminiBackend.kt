@@ -19,6 +19,7 @@ import es.sebas1705.nanodemo.domain.models.InferenceBackend
 import es.sebas1705.nanodemo.domain.models.Role
 import es.sebas1705.nanodemo.domain.models.TierAvailability
 import es.sebas1705.nanodemo.domain.models.TierCapabilities
+import es.sebas1705.nanodemo.domain.models.cloudOutputLimit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -162,7 +163,8 @@ class CloudGeminiBackend @Inject constructor(
             requestMethod = "POST"
             doOutput = true
             connectTimeout = 15_000
-            readTimeout = 30_000
+            // The first chunk only arrives after the model has finished reasoning, which can take most of a minute.
+            readTimeout = 90_000
             setRequestProperty("Content-Type", "application/json")
         }
         Log.d(TAG, "streamRequest: POST a $CLOUD_MODEL:streamGenerateContent (extraTurns=${extraTurns.size})")
@@ -249,7 +251,7 @@ class CloudGeminiBackend @Inject constructor(
         config.temperature?.let { generationConfig.put("temperature", it) }
         config.topK?.let { generationConfig.put("topK", it) }
         config.topP?.let { generationConfig.put("topP", it) }
-        config.maxOutputTokens?.let { generationConfig.put("maxOutputTokens", it) }
+        cloudOutputLimit(config.maxOutputTokens)?.let { generationConfig.put("maxOutputTokens", it) }
         if (config.jsonMode) generationConfig.put("responseMimeType", "application/json")
         if (generationConfig.length() > 0) body.put("generationConfig", generationConfig)
 
