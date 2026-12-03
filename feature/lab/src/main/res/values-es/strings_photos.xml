@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photos_intro">Recuperación sobre tus fotos. Los modelos locales describen y vectorizan cada una en el móvil; una pregunta recupera las más cercanas y solo se envía al modelo una hoja numerada con esas. Nada sale del móvil al indexar ni al buscar por ejemplo.</string>
+    <string name="photos_text_model">Embedder de texto (Universal Sentence Encoder, inglés)</string>
+    <string name="photos_pick">Elegir hasta %1$d fotos</string>
+    <string name="photos_need_models">Descarga primero todos los modelos de arriba.</string>
+    <string name="photos_indexing">Indexando %1$d de %2$d</string>
+    <plurals name="photos_unreadable">
+        <item quantity="one">No se pudo indexar %1$d archivo</item>
+        <item quantity="other">No se pudieron indexar %1$d archivos</item>
+    </plurals>
+    <plurals name="photos_collection">
+        <item quantity="one">%1$d foto indexada</item>
+        <item quantity="other">%1$d fotos indexadas</item>
+    </plurals>
+    <string name="photos_tap_hint">Toca una foto para buscar parecidas (solo local). El texto de debajo es lo que vieron los modelos locales.</string>
+    <string name="photos_tag">[%1$d] %2$s</string>
+    <string name="photos_engine">Motor que responde</string>
+    <string name="photos_question">Pregunta sobre tus fotos</string>
+    <string name="photos_default_question">¿Hay algún gato en las fotos? Descríbelo.</string>
+    <string name="photos_top_k">Fotos a recuperar</string>
+    <string name="photos_rewrite">Que el modelo reescriba la pregunta como búsqueda en inglés</string>
+    <string name="photos_compare">Preguntar también sobre todas las fotos, sin recuperación</string>
+    <string name="photos_ask">Recuperar y preguntar</string>
+    <string name="photos_similar_to">Las más parecidas a la foto %1$d</string>
+    <string name="photos_retrieved">Recuperación</string>
+    <string name="photos_searched_for">Se buscó: %1$s</string>
+    <string name="photos_hit">[%1$d] similitud %2$d%%</string>
+    <string name="photos_answer_retrieved">Respuesta sobre las fotos recuperadas</string>
+    <string name="photos_answer_all">Respuesta sobre todas las fotos (sin recuperación)</string>
+    <plurals name="photos_sent">
+        <item quantity="one">%1$d foto enviada</item>
+        <item quantity="other">%1$d fotos enviadas</item>
+    </plurals>
+    <string name="photos_cited">cita %1$s</string>
+    <string name="photos_step_index">Indexar la foto %1$d</string>
+    <string name="photos_step_rewrite">Reescribir la búsqueda</string>
+    <string name="photos_step_retrieve">Recuperar fotos</string>
+    <string name="photos_step_sheet">Componer la hoja de fotos</string>
+    <string name="photos_step_answer_retrieved">Respuesta sobre las fotos recuperadas</string>
+    <string name="photos_step_answer_all">Respuesta sobre todas las fotos</string>
+    <string name="photos_retrieve_detail">mejores: %1$s</string>
+    <plurals name="photos_sheet_detail">
+        <item quantity="one">%1$d foto, %2$s</item>
+        <item quantity="other">%1$d fotos, %2$s</item>
+    </plurals>
+    <string name="photos_no_text_model">El modelo de embeddings de texto no está descargado</string>
+    <string name="photos_nothing_found">No se pudo recuperar ninguna foto</string>
+    <string name="photos_nothing_seen">nada reconocido</string>
+    <string name="photos_prompt_rewrite">Escribe en inglés una descripción corta de la foto que respondería a esta pregunta. No añadas detalles que la pregunta no mencione. Contesta solo con la descripción. Pregunta: %1$s</string>
+    <string name="photos_prompt_answer">La imagen es una hoja con fotos numeradas. Los modelos del móvil vieron esto en ellas (etiquetas en inglés):\n%1$s\nResponde en español a la pregunta a partir de las fotos y cita las que uses como [número]. Pregunta: %2$s</string>
+    <string name="photos_rewrite_failed">La reescritura falló y se buscó tu pregunta tal cual. El índice está en inglés: los resultados pueden ser malos.</string>
+</resources>

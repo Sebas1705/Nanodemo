@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared by the three vision experiments: photo, models, run controls. -->
+    <string name="vision_intro">Specialised vision models running on the phone, with no network: object detection, scene classification, faces and image embeddings. Pick a photo, run them and compare their time and memory with a language model looking at the same photo.</string>
+    <string name="vision_pick_photo">Pick a photo</string>
+    <string name="vision_change_photo">Change photo</string>
+    <string name="vision_loading_photo">Loading…</string>
+    <!-- %1$d x %2$d pixels, %3$s size of the JPEG upload, e.g. "1280 x 960 px · 214 KB". -->
+    <string name="vision_photo_info">%1$d × %2$d px · %3$s</string>
+    <string name="vision_photo_failed">That file could not be read as an image.</string>
+
+    <string name="vision_models_title">On-device models</string>
+    <string name="vision_models_download_all">Download all missing</string>
+    <string name="vision_model_download">Download</string>
+    <string name="vision_model_ready">ready</string>
+    <string name="vision_model_failed">failed</string>
+    <string name="vision_model_missing">model not downloaded</string>
+    <!-- %1$d is the HTTP status code. -->
+    <string name="vision_model_http_error">The model server answered HTTP %1$d.</string>
+    <string name="vision_model_download_error">The download failed.</string>
+    <string name="vision_model_objects">Object detector (EfficientDet-Lite0)</string>
+    <string name="vision_model_classifier">Image classifier (EfficientNet-Lite0)</string>
+    <string name="vision_model_faces">Face detector (BlazeFace)</string>
+    <string name="vision_model_embedder">Image embedder (MobileNetV3)</string>
+
+    <string name="vision_repeats">Runs per model</string>
+    <string name="vision_run">Run the models</string>
+    <string name="vision_running">Running…</string>
+    <string name="vision_cancel">Cancel</string>
+
+    <plurals name="vision_faces_found">
+        <item quantity="one">%1$d face found</item>
+        <item quantity="other">%1$d faces found</item>
+    </plurals>
+    <string name="vision_embedding_dims">%1$d-number vector</string>
+    <!-- %1$s is a cosine similarity such as 0.87. -->
+    <string name="vision_embedding_similarity">similarity with its own centre crop: %1$s</string>
+    <!-- %1$d runs, %2$s mean ms, %3$d min ms, %4$d max ms. -->
+    <string name="vision_stats_warm">next %1$d runs: mean %2$s ms (min %3$d, max %4$d)</string>
+    <string name="vision_stats_load">model load %1$s</string>
+    <!-- %1$s is the change in process memory in MB with sign. -->
+    <string name="vision_stats_ram">RAM %1$s MB</string>
+
+    <string name="vision_llm_title">A language model on the same photo</string>
+    <string name="vision_llm_hint">Asks the chosen engine to list what it sees, so you can set its time, tokens and upload against the specialised models above.</string>
+    <string name="vision_llm_no_images">This engine cannot read images. Pick another one.</string>
+    <string name="vision_llm_ask">Ask the model</string>
+    <string name="vision_llm_asking">Asking…</string>
+    <string name="vision_llm_step">Describe the photo</string>
+    <string name="vision_llm_prompt">List the objects you can see in this photo, with a few words each.</string>
+    <!-- %1$s is a size such as 214 KB. -->
+    <string name="vision_llm_uploaded">%1$s uploaded</string>
+    <!-- %1$s is a factor such as 40. -->
+    <string name="vision_llm_slower">about %1$s× the detector time</string>
+
+    <!-- Hybrid pipeline experiment. -->
+    <string name="hybrid_intro">Three ways to answer a question about a photo: send it whole, let a local detector crop the relevant object and send only that, or send no pixels at all and describe the photo as text from local models. Compare answer, time and what leaves the phone.</string>
+    <string name="hybrid_engine">Engine that answers</string>
+    <string name="hybrid_question">Question about the photo</string>
+    <string name="hybrid_default_question">What is the main object in this photo and what colour is it?</string>
+    <string name="hybrid_run">Compare the three ways</string>
+    <string name="hybrid_strategy_full">Whole photo</string>
+    <string name="hybrid_strategy_full_desc">The baseline: the full image goes to the model.</string>
+    <string name="hybrid_strategy_crop">Detect, crop, ask</string>
+    <string name="hybrid_strategy_crop_desc">A local detector picks the object the question is about; only that crop is sent.</string>
+    <string name="hybrid_strategy_text">Local description as text</string>
+    <string name="hybrid_strategy_text_desc">Local models turn the photo into a list of objects and scene labels; the model only reads text.</string>
+    <string name="hybrid_step_objects">Detect objects</string>
+    <string name="hybrid_step_scene">Classify the scene</string>
+    <string name="hybrid_step_crop">Crop the region</string>
+    <!-- %1$s is the strategy name. -->
+    <string name="hybrid_step_answer">Answer: %1$s</string>
+    <plurals name="hybrid_objects_detail">
+        <item quantity="one">%1$d object in %2$d ms</item>
+        <item quantity="other">%1$d objects in %2$d ms</item>
+    </plurals>
+    <!-- %1$s object, %2$d x %3$d pixels, %4$s size. -->
+    <string name="hybrid_crop_detail">%1$s, %2$d × %3$d px, %4$s</string>
+    <string name="hybrid_crop_fallback">Nothing to crop: the whole photo is sent</string>
+    <string name="hybrid_no_models">The detection models are not downloaded</string>
+    <!-- %1$s region label, %2$s detections in the full photo, %3$s the question. -->
+    <string name="hybrid_prompt_crop">The image is a crop of a larger photo and shows: %1$s. A detector found this in the full photo: %2$s. Question: %3$s</string>
+    <!-- %1$s detected objects, %2$s scene labels, %3$s the question. -->
+    <string name="hybrid_prompt_text">You cannot see the photo, but local vision models describe it. Objects: %1$s. Scene: %2$s. Question: %3$s</string>
+    <!-- %1$s is a size such as 12 KB. -->
+    <string name="hybrid_uploaded">%1$s uploaded</string>
+    <!-- %1$s is a percentage such as 94. -->
+    <string name="hybrid_savings">%1$s%% less than the whole photo</string>
+    <string name="hybrid_local_time">local %1$s</string>
+    <string name="hybrid_model_time">model %1$s</string>
+    <string name="hybrid_region">region: %1$s</string>
+    <string name="hybrid_fell_back">nothing detected, whole photo sent</string>
+
+    <!-- Image privacy experiment. -->
+    <string name="privacy_intro">Hides faces on the phone before a photo goes to a cloud model, then checks with the same detector that none is left; otherwise nothing is sent. A face the detector misses the first time stays visible. Shows what the model received and how its answer changes.</string>
+    <string name="privacy_hide">What to hide</string>
+    <string name="privacy_mode_faces">Faces</string>
+    <string name="privacy_mode_people">Faces and whole people</string>
+    <string name="privacy_compare">Also ask about the original photo</string>
+    <string name="privacy_compare_warning">This sends the unfiltered photo to the engine as well, only to compare the answers.</string>
+    <string name="privacy_run">Filter and ask</string>
+    <string name="privacy_step_faces">Detect faces</string>
+    <string name="privacy_step_people">Detect people</string>
+    <string name="privacy_step_mosaic">Hide regions</string>
+    <string name="privacy_step_verify">Check nothing is left</string>
+    <string name="privacy_step_answer_redacted">Answer on the filtered photo</string>
+    <string name="privacy_step_answer_original">Answer on the original photo</string>
+    <plurals name="privacy_faces_detail">
+        <item quantity="one">%1$d face in %2$d ms</item>
+        <item quantity="other">%1$d faces in %2$d ms</item>
+    </plurals>
+    <!-- %1$d regions, %2$s size before, %3$s size after. -->
+    <plurals name="privacy_mosaic_detail">
+        <item quantity="one">%1$d region, %2$s → %3$s</item>
+        <item quantity="other">%1$d regions, %2$s → %3$s</item>
+    </plurals>
+    <plurals name="privacy_verify_detail">
+        <item quantity="one">%1$d face still detected</item>
+        <item quantity="other">%1$d faces still detected</item>
+    </plurals>
+    <string name="privacy_no_models">A detection model this mode needs is not downloaded</string>
+    <string name="privacy_prompt">Describe this photo in two sentences. Mention how many people you can see.</string>
+    <string name="privacy_verdict_ok">Check passed: the same detector finds no face in the filtered photo</string>
+    <string name="privacy_verdict_leak">A face is still detected, so nothing was sent</string>
+    <!-- Faces found, people found, regions hidden, faces remaining. -->
+    <string name="privacy_counts">faces %1$d · people %2$d · hidden %3$d · remaining %4$d</string>
+    <!-- Size of the original JPEG and of the one sent. -->
+    <string name="privacy_bytes">original %1$s · sent %2$s</string>
+    <string name="privacy_sent">What the model received</string>
+    <string name="privacy_answer_redacted">Answer on the filtered photo</string>
+    <string name="privacy_answer_original">Answer on the original photo</string>
+    <string name="privacy_not_sent">Not sent: a face is still detected</string>
+</resources>
