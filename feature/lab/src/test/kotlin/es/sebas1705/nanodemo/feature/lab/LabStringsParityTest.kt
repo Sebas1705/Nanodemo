@@ -13,7 +13,7 @@ import javax.xml.parsers.DocumentBuilderFactory
  */
 class LabStringsParityTest {
 
-    private val groups = listOf("strings_refine.xml", "strings_agent.xml")
+    private val groups = listOf("strings_refine.xml", "strings_agent.xml", "strings_vision.xml", "strings_visionbench.xml", "strings_photos.xml")
     private val placeholder = Regex("%(?:(\\d+)\\$)?[+\\-#0,(]*\\d*[sd]")
 
     private fun load(folder: String, file: String): Map<String, List<String>> {
@@ -55,7 +55,7 @@ class LabStringsParityTest {
 
     @Test
     fun `every Lab key of these groups carries its package prefix`() {
-        val prefixes = listOf("refine_", "judge_", "strategies_", "agent_")
+        val prefixes = listOf("refine_", "judge_", "strategies_", "agent_", "vision_", "hybrid_", "privacy_", "visionbench_", "photos_")
         groups.forEach { file ->
             load("values", file).keys.forEach { key ->
                 val name = key.substringAfter(':').substringBefore(':')

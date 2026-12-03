@@ -12,6 +12,11 @@ import es.sebas1705.nanodemo.feature.lab.refine.judgeExperiment
 import es.sebas1705.nanodemo.feature.lab.refine.refineExperiment
 import es.sebas1705.nanodemo.feature.lab.refine.strategiesExperiment
 import es.sebas1705.nanodemo.feature.lab.sandbox.sandboxExperiment
+import es.sebas1705.nanodemo.feature.lab.vision.hybridExperiment
+import es.sebas1705.nanodemo.feature.lab.vision.photoRagExperiment
+import es.sebas1705.nanodemo.feature.lab.vision.privacyExperiment
+import es.sebas1705.nanodemo.feature.lab.vision.visionBenchExperiment
+import es.sebas1705.nanodemo.feature.lab.vision.visionExperiment
 
 /**
  * Every experiment the Lab shows, in display order within its category. To add one: create
@@ -32,6 +37,12 @@ object ExperimentRegistry {
         refineExperiment,
         judgeExperiment,
         strategiesExperiment,
+        // Computer vision (package vision).
+        visionExperiment,
+        hybridExperiment,
+        privacyExperiment,
+        photoRagExperiment,
+        visionBenchExperiment,
     )
 
     fun find(id: String): Experiment? = all.firstOrNull { it.id == id }

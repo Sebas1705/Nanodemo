@@ -65,6 +65,11 @@ class TraceRecorder(private val clock: () -> Long = System::currentTimeMillis) {
         it.copy(status = StepStatus.FAILED, durationMs = clock() - it.startedAtMs, detail = message)
     }
 
+    /** Closes a step that was stopped before it could finish. */
+    fun cancel(id: Int) = modify(id) {
+        it.copy(status = StepStatus.CANCELLED, durationMs = clock() - it.startedAtMs)
+    }
+
     /** Records a step that was deliberately not run (e.g. "cloud skipped: the local answer was good enough"). */
     fun skip(kind: StepKind, title: String, reason: String, tier: InferenceTier? = null): Int {
         val id = nextId.getAndIncrement()

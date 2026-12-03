@@ -25,4 +25,14 @@
     <string name="lab_scaling_subtitle">Cuánto sube el tiempo hasta el primer token al alargar el prompt, por motor.</string>
     <string name="lab_soak_title">Estrés térmico</string>
     <string name="lab_soak_subtitle">Genera sin parar durante minutos y mira si el móvil se calienta y la velocidad cae.</string>
+    <string name="lab_vision_title">Visión en el dispositivo</string>
+    <string name="lab_vision_subtitle">Modelos de objetos, escena, caras y embeddings en el móvil, medidos y comparados con un modelo de lenguaje sobre la misma foto.</string>
+    <string name="lab_hybrid_title">Pipeline de visión híbrido</string>
+    <string name="lab_hybrid_subtitle">Detecta y recorta en local y luego pregunta: foto entera frente a recorte frente a solo texto, con bytes subidos y tiempo.</string>
+    <string name="lab_privacy_title">Privacidad de imágenes</string>
+    <string name="lab_privacy_subtitle">Oculta las caras en el móvil antes de que la foto llegue a un modelo en la nube y verifica que no queda ninguna.</string>
+    <string name="lab_visionbench_title">Benchmark multimodal</string>
+    <string name="lab_visionbench_subtitle">Preguntas sobre imágenes con respuesta conocida, por motor y resolución</string>
+    <string name="lab_photorag_title">RAG visual</string>
+    <string name="lab_photorag_subtitle">Indexa fotos en el móvil y envía al modelo solo las relevantes</string>
 </resources>

@@ -25,4 +25,14 @@
     <string name="lab_scaling_subtitle">How much the time to first token grows as the prompt gets longer, per engine.</string>
     <string name="lab_soak_title">Thermal stress</string>
     <string name="lab_soak_subtitle">Generates non-stop for minutes and shows whether the phone heats up and speed drops.</string>
+    <string name="lab_vision_title">On-device vision</string>
+    <string name="lab_vision_subtitle">Object, scene, face and embedding models running on the phone, measured and compared with a language model on the same photo.</string>
+    <string name="lab_hybrid_title">Hybrid vision pipeline</string>
+    <string name="lab_hybrid_subtitle">Detect and crop locally, then ask: whole photo against crop against text only, with bytes uploaded and time.</string>
+    <string name="lab_privacy_title">Image privacy</string>
+    <string name="lab_privacy_subtitle">Hides faces on the phone before the photo reaches a cloud model, and verifies none is left.</string>
+    <string name="lab_visionbench_title">Multimodal benchmark</string>
+    <string name="lab_visionbench_subtitle">Image questions with known answers, by engine and resolution</string>
+    <string name="lab_photorag_title">Visual RAG</string>
+    <string name="lab_photorag_subtitle">Index photos on the phone, send the model only the relevant ones</string>
 </resources>

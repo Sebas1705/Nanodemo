@@ -6,6 +6,8 @@ import es.sebas1705.nanodemo.domain.models.GenerationConfig
 import es.sebas1705.nanodemo.domain.models.InferenceTier
 import es.sebas1705.nanodemo.domain.models.StepKind
 import es.sebas1705.nanodemo.domain.models.StepResult
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 
 /**
  * Outcome of a non-model step: the `value` the pipeline continues with plus what to show in the trace.
@@ -30,7 +32,13 @@ class PipelineRunner(
         config: GenerationConfig = GenerationConfig(),
     ): StepResult {
         val id = recorder.begin(kind, title, tier, messages.lastOrNull()?.text)
-        val result = executor.run(tier, messages, config) { partial -> recorder.preview(id, partial) }
+        val result = try {
+            executor.run(tier, messages, config) { partial -> recorder.preview(id, partial) }
+        } catch (e: CancellationException) {
+            // A time budget running out is left open: the pipeline that set it says why the step stopped.
+            if (e !is TimeoutCancellationException) recorder.cancel(id)
+            throw e
+        }
         if (result.ok) {
             recorder.finish(
                 id = id,
@@ -58,7 +66,8 @@ class PipelineRunner(
             recorder.finish(id, outcome.output, outcome.tokens, outcome.detail)
             outcome.value
         } catch (e: Exception) {
-            recorder.fail(id, e.message ?: e.javaClass.simpleName)
+            if (e is CancellationException && e !is TimeoutCancellationException) recorder.cancel(id)
+            else recorder.fail(id, e.message ?: e.javaClass.simpleName)
             throw e
         }
     }

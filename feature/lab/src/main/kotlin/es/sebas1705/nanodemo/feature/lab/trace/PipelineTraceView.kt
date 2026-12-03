@@ -54,6 +54,7 @@ fun StepKind.labelRes(): Int = when (this) {
     StepKind.CRITIQUE -> R.string.trace_kind_critique
     StepKind.SUMMARIZE -> R.string.trace_kind_summarize
     StepKind.VALIDATE -> R.string.trace_kind_validate
+    StepKind.VISION -> R.string.trace_kind_vision
 }
 
 /** "420 ms" under a second, "1.9 s" above. */
@@ -61,7 +62,7 @@ fun formatDuration(ms: Long): String = if (ms < 1_000) "$ms ms" else "%.1f s".fo
 
 private fun TraceStep.nodeColor(): Color = when {
     status == StepStatus.FAILED -> DemoColors.Danger
-    status == StepStatus.SKIPPED -> DemoColors.Muted
+    status == StepStatus.SKIPPED || status == StepStatus.CANCELLED -> DemoColors.Muted
     tier != null -> tier!!.signalColor
     else -> DemoColors.Ink
 }
@@ -145,6 +146,7 @@ private fun TraceStepRow(step: TraceStep, isLast: Boolean) {
                 step.tier?.let { add("[${it.channelLetter()}]") }
                 step.tokens?.let { add("~$it tok") }
                 if (step.status == StepStatus.FAILED) add(stringResource(R.string.trace_failed))
+                if (step.status == StepStatus.CANCELLED) add(stringResource(R.string.trace_cancelled))
             }
             if (meta.isNotEmpty()) {
                 Text(meta.joinToString(" · "), style = readoutStyle, color = DemoColors.Muted)

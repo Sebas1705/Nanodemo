@@ -11,6 +11,7 @@
     <string name="trace_kind_critique">critique</string>
     <string name="trace_kind_summarize">summary</string>
     <string name="trace_kind_validate">validation</string>
+    <string name="trace_kind_vision">vision</string>
 
     <plurals name="trace_steps_count">
         <item quantity="one">%d step</item>
@@ -18,6 +19,7 @@
     </plurals>
     <string name="trace_running">running…</string>
     <string name="trace_skipped">skipped</string>
+    <string name="trace_cancelled">cancelled</string>
     <string name="trace_failed">failed</string>
     <string name="trace_input">input</string>
     <string name="trace_output">output</string>

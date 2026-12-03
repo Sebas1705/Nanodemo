@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photos_intro">Retrieval over your photos. Local models describe and embed each one on the phone; a question retrieves the closest and only a numbered contact sheet of those goes to the model. Nothing leaves the phone while indexing or searching by example.</string>
+    <string name="photos_text_model">Text embedder (Universal Sentence Encoder, English)</string>
+    <!-- %1$d is the maximum number of photos. -->
+    <string name="photos_pick">Pick up to %1$d photos</string>
+    <string name="photos_need_models">Download all the models above first.</string>
+    <string name="photos_indexing">Indexing %1$d of %2$d</string>
+    <plurals name="photos_unreadable">
+        <item quantity="one">%1$d file could not be indexed</item>
+        <item quantity="other">%1$d files could not be indexed</item>
+    </plurals>
+    <plurals name="photos_collection">
+        <item quantity="one">%1$d photo indexed</item>
+        <item quantity="other">%1$d photos indexed</item>
+    </plurals>
+    <string name="photos_tap_hint">Tap a photo to find similar ones (local only). The text under it is what the local models saw.</string>
+    <!-- %1$d photo number, %2$s labels seen. -->
+    <string name="photos_tag">[%1$d] %2$s</string>
+    <string name="photos_engine">Engine that answers</string>
+    <string name="photos_question">Question about your photos</string>
+    <string name="photos_default_question">Is there a cat in any photo? Describe it.</string>
+    <string name="photos_top_k">Photos to retrieve</string>
+    <string name="photos_rewrite">Let the model rewrite the question into an English search query</string>
+    <string name="photos_compare">Also ask over all photos, without retrieval</string>
+    <string name="photos_ask">Retrieve and ask</string>
+    <string name="photos_similar_to">Most similar to photo %1$d</string>
+    <string name="photos_retrieved">Retrieval</string>
+    <string name="photos_searched_for">Searched for: %1$s</string>
+    <!-- %1$d photo number, %2$d similarity percentage. -->
+    <string name="photos_hit">[%1$d] similarity %2$d%%</string>
+    <string name="photos_answer_retrieved">Answer over the retrieved photos</string>
+    <string name="photos_answer_all">Answer over all photos (no retrieval)</string>
+    <plurals name="photos_sent">
+        <item quantity="one">%1$d photo sent</item>
+        <item quantity="other">%1$d photos sent</item>
+    </plurals>
+    <string name="photos_cited">cites %1$s</string>
+    <string name="photos_step_index">Index photo %1$d</string>
+    <string name="photos_step_rewrite">Rewrite the query</string>
+    <string name="photos_step_retrieve">Retrieve photos</string>
+    <string name="photos_step_sheet">Build the contact sheet</string>
+    <string name="photos_step_answer_retrieved">Answer over the retrieved photos</string>
+    <string name="photos_step_answer_all">Answer over all photos</string>
+    <string name="photos_retrieve_detail">best: %1$s</string>
+    <plurals name="photos_sheet_detail">
+        <item quantity="one">%1$d photo, %2$s</item>
+        <item quantity="other">%1$d photos, %2$s</item>
+    </plurals>
+    <string name="photos_no_text_model">The text embedding model is not downloaded</string>
+    <string name="photos_nothing_found">No photo could be retrieved</string>
+    <string name="photos_nothing_seen">nothing recognised</string>
+    <string name="photos_prompt_rewrite">Write a short English description of the photo that would answer this question. Do not add details the question does not mention. Reply with the description only. Question: %1$s</string>
+    <!-- %1$s one line per photo, %2$s the question. -->
+    <string name="photos_prompt_answer">The image is a contact sheet of numbered photos. Models on the phone saw this in them:\n%1$s\nAnswer the question from the photos and cite the ones you use as [number]. Question: %2$s</string>
+    <string name="photos_rewrite_failed">The rewrite failed, so your question was searched as typed. The index is in English: results may be poor.</string>
+</resources>

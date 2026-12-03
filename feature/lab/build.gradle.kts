@@ -11,4 +11,6 @@ dependencies {
     // On-device text embedder (MediaPipe) for the RAG experiment; it has no domain use case, so the Lab
     // injects the service directly, like data:history does.
     implementation(projects.data.embeddings)
+    // On-device vision models (detector, classifier, faces, image embeddings) for the vision experiments.
+    implementation(projects.data.vision)
 }

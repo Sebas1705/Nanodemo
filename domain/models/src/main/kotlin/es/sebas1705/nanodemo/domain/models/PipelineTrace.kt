@@ -1,9 +1,10 @@
 package es.sebas1705.nanodemo.domain.models
 
 /** What a pipeline step does; drives the icon and colour of the step in the trace view. */
-enum class StepKind { ROUTE, REDACT, RETRIEVE, GENERATE, TOOL, JUDGE, PLAN, CRITIQUE, SUMMARIZE, VALIDATE }
+enum class StepKind { ROUTE, REDACT, RETRIEVE, GENERATE, TOOL, JUDGE, PLAN, CRITIQUE, SUMMARIZE, VALIDATE, VISION }
 
-enum class StepStatus { RUNNING, DONE, FAILED, SKIPPED }
+/** CANCELLED is a step the user stopped while it ran; it is not a failure of the step. */
+enum class StepStatus { RUNNING, DONE, FAILED, SKIPPED, CANCELLED }
 
 /**
  * One visible step of a pipeline run. `tier` is the engine that executed it (null for steps that run no

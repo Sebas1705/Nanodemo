@@ -29,14 +29,30 @@ registered in `ExperimentRegistry`. Pure logic has JVM unit tests.
 | `bench` | Benchmark suite | 22 tasks in 7 categories with deterministic scorers, run over every usable tier and repetition; ranking, per-category heatmap, latency bars, determinism, device columns, saved sessions you can compare (CPU vs GPU, before vs after) and CSV/JSON export. |
 | `scaling` | Context scaling | Time to first token against prompt size per engine; the least-squares cost of a longer prompt in ms per 1000 characters. |
 | `soak` | Thermal soak | Back-to-back generations for 1-10 minutes; speed over time, first-vs-last-third change, peak thermal status and coarse battery drain. |
+| `vision` | On-device vision | Object detector, classifier, face detector and image embedder on one photo: cold run, warm mean/min/max, load time, RAM and thermal, next to a language model on the same photo. |
+| `hybrid` | Hybrid vision pipeline | Whole photo vs detect-and-crop vs local text description: bytes uploaded, savings, local and model time. |
+| `privacy` | Image privacy | Mosaic faces (and people) on the phone and re-detect: only if no face is left, ask the cloud model about the redacted photo (optionally, off by default, also about the original). A face missed by the first detection is not caught. |
+| `photorag` | Visual RAG | Index photos on the phone (objects, scene labels, image and text vectors), search by words or by example photo, and send the model only a numbered contact sheet of the retrieved ones; optionally the same question over every photo as the baseline. |
+| `visionbench` | Multimodal benchmark | Eight image questions with known answers, drawn by the app, run by engine and image size: pass rate, latency, bytes uploaded, errors and CSV copy. |
 | `memory` | Context management | Rolling summarisation and a long-term fact store to stay inside the 1k/2k token budgets of the small engines. |
 | `guard` | Guardrails | Prompt-injection detection, poisoned-document demo for RAG, output validation. |
 
 ## Status
 
-Implemented: foundation, `sandbox`, `rag`, `agent`, `bench`, `scaling`, `soak`, device measurements. In progress: `router`
-(with the PII gateway) and `refine` (planner/critic, judge, strategies). Planned: `memory`, `guard`.
-None of the UI has been run on a device yet; pure logic is covered by JVM tests with fake executors.
+All the experiments above are implemented; pure logic is covered by JVM tests with fake executors. The vision
+experiments have been exercised on an emulator only; the local language engines and physical hardware are still
+unverified for them. Images those screens derive from a photo stay in the app cache until the next photo is picked or,
+at the latest, the next app start.
+
+Visual RAG searches English text (the local labels and the text embedder are English only), so questions in other
+languages need the query rewrite, which costs one model call.
+
+Cloud Gemini counts its hidden reasoning against the output limit, so both cloud backends add
+`CLOUD_REASONING_HEADROOM` to `maxOutputTokens` (`cloudOutputLimit`); experiments set limits for the answer alone, and a
+cloud answer may run somewhat past them (this also lengthens the total, not the first-token, time of the tiny-limit
+steps in `scaling` and `router`). Upload figures on the vision screens are JPEG sizes; the request carries them as
+base64, about a third more. The free tier also caps requests per minute and per day, which a single
+benchmark or comparison run can use up.
 
 ## Mobile-specific measurements
 
@@ -47,7 +63,7 @@ Cold vs warm start is the separate `loadTimeMs`.
 
 ## Conventions
 
-- Repo content (code, comments, docs, commits) is in English; UI strings stay in Spanish.
+- Repo content (code, comments, docs, commits) is in English; UI strings ship in English (default) and Spanish.
 - A pipeline step never calls a backend directly: it goes through `runStep`.
 - Anything non-deterministic is measured over several repetitions and reported with spread, not a single number.
 - Pure logic (chunking, scoring, parsing, routing heuristics) must be unit-tested; UI is verified by building and, where possible, running.

@@ -400,7 +400,7 @@ class AgentRunnerTest {
         job.cancelAndJoin()
         val steps = pipeline.recorder.trace.value.steps
         assertEquals(1, steps.size)
-        assertEquals(StepStatus.FAILED, steps.single().status)
+        assertEquals(StepStatus.CANCELLED, steps.single().status)
     }
 
     // ---- context budget ----

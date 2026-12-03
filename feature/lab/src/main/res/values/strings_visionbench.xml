@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visionbench_intro">Engines answer the same questions about images the app draws itself, so the right answer is known. Run several image sizes to see how much resolution each model needs and what it costs to upload.</string>
+    <string name="visionbench_engines">Engines</string>
+    <string name="visionbench_sizes">Image size</string>
+    <!-- %1$d is the side of the square image in pixels. -->
+    <string name="visionbench_size">%1$d px</string>
+    <string name="visionbench_requests">Requests in this run: %1$d, sent one at a time. Free API tiers limit requests per minute and per day, so large runs include waiting.</string>
+    <string name="visionbench_run">Run the benchmark</string>
+    <!-- %1$d done, %2$d total, %3$s current task. -->
+    <string name="visionbench_progress">%1$d of %2$d · %3$s</string>
+    <string name="visionbench_summary">Summary</string>
+    <string name="visionbench_copy_csv">Copy results as CSV</string>
+    <string name="visionbench_tasks">Tasks</string>
+    <!-- %1$s engine letter, %2$d image side. -->
+    <string name="visionbench_row_title">Engine %1$s at %2$d px</string>
+    <string name="visionbench_row_passed">%1$d of %2$d passed</string>
+    <string name="visionbench_row_score">score %1$d%%</string>
+    <string name="visionbench_row_latency">mean %1$s</string>
+    <string name="visionbench_row_upload">mean upload %1$s</string>
+    <string name="visionbench_row_errors">errors %1$d</string>
+    <string name="visionbench_task_count">Counting</string>
+    <string name="visionbench_task_color">Colour</string>
+    <string name="visionbench_task_spatial">Spatial position</string>
+    <string name="visionbench_task_ocr">Reading large text</string>
+    <string name="visionbench_task_small_text">Reading small text</string>
+    <string name="visionbench_task_sum">Arithmetic in an image</string>
+    <string name="visionbench_task_chart">Reading a chart</string>
+    <string name="visionbench_task_receipt">Reading a receipt</string>
+</resources>

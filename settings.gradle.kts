@@ -48,6 +48,7 @@ include(":data:analytics")
 include(":data:repositories")
 include(":data:history")
 include(":data:embeddings")
+include(":data:vision")
 
 include(":feature:chat")
 include(":feature:compare")

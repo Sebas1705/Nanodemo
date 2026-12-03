@@ -7,6 +7,7 @@ import es.sebas1705.nanodemo.domain.models.Role
 import es.sebas1705.nanodemo.domain.models.StepKind
 import es.sebas1705.nanodemo.domain.models.StepResult
 import es.sebas1705.nanodemo.domain.models.StepStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -78,6 +79,29 @@ class PipelineRunnerTest {
         assertEquals(StepStatus.DONE, step.status)
         assertEquals("3 chunks", step.output)
         assertEquals("top score 0.82", step.detail)
+    }
+
+    @Test
+    fun `a step stopped by the user is cancelled, not failed`() = runBlocking {
+        val runner = runner { _, _, _, _ -> throw CancellationException("stopped") }
+
+        try {
+            runner.generate(StepKind.GENERATE, "Answer", InferenceTier.CLOUD_GEMINI, question)
+            fail("expected the cancellation")
+        } catch (e: CancellationException) {
+            // expected
+        }
+        try {
+            runner.local<Int>(StepKind.TOOL, "Calc") { throw CancellationException("stopped") }
+            fail("expected the cancellation")
+        } catch (e: CancellationException) {
+            // expected
+        }
+
+        val trace = runner.recorder.trace.value
+        assertTrue(trace.steps.all { it.status == StepStatus.CANCELLED })
+        assertFalse(trace.failed)
+        assertFalse(trace.running)
     }
 
     @Test

@@ -178,6 +178,7 @@ data/firebaseai         Tier E — Firebase AI Logic
 data/repositories       InferenceRepository: fallback orchestration, compare, CSV export
 data/history            Room database (conversations, messages, embeddings)
 data/embeddings         On-device TextEmbedder for semantic history search
+data/vision              On-device MediaPipe vision (object, scene, face, embedding models), image ops
 data/firebasecore, analytics, crashlytics   Manual Firebase init + telemetry providers
 feature/chat, compare, config, device, stats, history   One screen + @HiltViewModel each
 feature/main            Adaptive navigation shell (Navigation 3, drawer)

@@ -11,6 +11,7 @@
     <string name="trace_kind_critique">crítica</string>
     <string name="trace_kind_summarize">resumen</string>
     <string name="trace_kind_validate">validación</string>
+    <string name="trace_kind_vision">visión</string>
 
     <plurals name="trace_steps_count">
         <item quantity="one">%d paso</item>
@@ -18,6 +19,7 @@
     </plurals>
     <string name="trace_running">en curso…</string>
     <string name="trace_skipped">omitido</string>
+    <string name="trace_cancelled">cancelado</string>
     <string name="trace_failed">falló</string>
     <string name="trace_input">entrada</string>
     <string name="trace_output">salida</string>
