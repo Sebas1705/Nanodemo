@@ -16,6 +16,9 @@ mediapipeTasksGenai = "0.10.35"
 # tasks-text (búsqueda semántica local, TextEmbedder): paquete separado de tasks-genai, ya en 1.0.0
 # estable (no en la serie 0.10.x alpha que sigue tasks-genai) — verificado en Maven directo.
 mediapipeTasksText = "1.0.0"
+# tasks-vision (detector, classifier, face detector, image embedder): same 1.0.0 line as tasks-text so both resolve
+# to one tasks-core. Models are downloaded at runtime, like the text embedder.
+mediapipeTasksVision = "1.0.0"
 
 # AndroidX core
 coreKtx = "1.17.0"
@@ -84,6 +87,7 @@ firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics
 mlkit-genai-prompt ={ group = "com.google.mlkit", name = "genai-prompt", version.ref = "mlkitGenaiPrompt" }
 mediapipe-tasks-genai = { group = "com.google.mediapipe", name = "tasks-genai", version.ref = "mediapipeTasksGenai" }
 mediapipe-tasks-text = { group = "com.google.mediapipe", name = "tasks-text", version.ref = "mediapipeTasksText" }
+mediapipe-tasks-vision = { group = "com.google.mediapipe", name = "tasks-vision", version.ref = "mediapipeTasksVision" }
 
 # Core AndroidX
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
