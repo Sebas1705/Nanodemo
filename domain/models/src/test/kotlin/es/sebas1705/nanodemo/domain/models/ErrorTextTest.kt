@@ -19,6 +19,18 @@ class ErrorTextTest {
     }
 
     @Test
+    fun `a huge message does not overflow the stack`() {
+        val shown = readableError("HTTP 400: {\"message\":\"" + "a\\n".repeat(100_000) + "\"}")
+        assertTrue(shown.endsWith("…"))
+    }
+
+    @Test
+    fun `an unterminated message stays as it is`() {
+        val raw = "HTTP 500: {\"message\":\"cut off"
+        assertEquals(raw, readableError(raw))
+    }
+
+    @Test
     fun `other errors stay as they are`() {
         for (raw in listOf("timeout", "HTTP 404 downloading the model", "HTTP 500: <html>oops</html>", "HTTP 500: {}")) {
             assertEquals(raw, readableError(raw))
