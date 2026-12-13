@@ -75,18 +75,14 @@ on-device semantic search (MediaPipe TextEmbedder), free-tier usage counters,
 a context meter for the local engines, persisted settings, and a CPU/GPU selector
 for LiteRT-LM. The full list is in the [Spanish README](README.es.md#qué-hace).
 
-## Lab (in progress, not on `main` yet)
+## Lab
 
 The **Lab** is a testbed for AI *architectures* (what you build around a model) and for *measurement*,
-run through the same five tiers so any architecture can be tried on any engine. **It is not in
-`main`**: it lives on the `lab-integration` branch (a new `feature:lab` module plus a `runStep`
-foundation in the inference repository), described in that branch's `docs/LAB.md`. According to
-that document, the branch has a sandbox, an on-device RAG, a ReAct agent with tools, a hybrid
-edge/cloud router with a PII gateway, planner/worker/critic with LLM-as-judge and self-consistency,
-a 22-task benchmark suite, context-scaling and thermal-soak measurements, context management and
-guardrails experiments, and mobile measurements (memory, battery, thermal) recorded per generation.
-Its status table still lists some experiments as in progress or planned, and none of its UI has
-been run on a device. Until it is merged, none of this ships in the released app.
+run through the same five tiers so any architecture can be tried on any engine: on-device and visual
+RAG, a ReAct agent, a hybrid edge/cloud router with a PII gateway, planner/worker/critic and
+LLM-as-judge, context management, guardrails, on-device vision with hybrid and privacy pipelines,
+text and multimodal benchmarks, context scaling and thermal soak. [docs/LAB.md](docs/LAB.md) lists
+every experiment and what has and has not been verified on a device.
 
 ## Requirements
 
@@ -192,8 +188,10 @@ data/firebaseai         Tier E — Firebase AI Logic
 data/repositories       InferenceRepository: fallback orchestration, compare, CSV export
 data/history            Room database (conversations, messages, embeddings)
 data/embeddings         On-device TextEmbedder for semantic history search
+data/vision             On-device MediaPipe vision (object, scene, face, embedding models), image ops
 data/firebasecore, analytics, crashlytics   Manual Firebase init + telemetry providers
 feature/chat, compare, config, device, stats, history   One screen + @HiltViewModel each
+feature/lab             Lab experiments: AI architectures and measurement (docs/LAB.md)
 feature/main            Adaptive navigation shell (Navigation 3, drawer)
 docs/                   AI_MODULES.md, DISTRIBUTION.md, TELEMETRY.md
 ```

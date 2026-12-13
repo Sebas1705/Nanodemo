@@ -17,6 +17,7 @@ import es.sebas1705.nanodemo.domain.models.InferenceBackend
 import es.sebas1705.nanodemo.domain.models.Role
 import es.sebas1705.nanodemo.domain.models.TierAvailability
 import es.sebas1705.nanodemo.domain.models.TierCapabilities
+import es.sebas1705.nanodemo.domain.models.cloudOutputLimit
 import es.sebas1705.nanodemo.data.firebasecore.FirebaseBootstrap
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
@@ -154,7 +155,7 @@ class FirebaseAiBackend @Inject constructor(
             .setTemperature(config.temperature)
             .setTopK(config.topK)
             .setTopP(config.topP)
-            .setMaxOutputTokens(config.maxOutputTokens)
+            .setMaxOutputTokens(cloudOutputLimit(config.maxOutputTokens))
             // setResponseMimeType/responseMimeType verificado contra el .aar real de firebase-ai
             // 17.17.0 (GenerationConfig.Builder). `.apply` porque solo se llama condicionalmente.
             .apply { if (config.jsonMode) setResponseMimeType("application/json") }

@@ -76,4 +76,5 @@ dependencies {
     implementation(projects.data.analytics)
 
     implementation(libs.androidx.activity.compose)
+    testImplementation(libs.junit)
 }
