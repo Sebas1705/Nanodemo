@@ -121,4 +121,35 @@ class RagDocumentStoreTest {
         store.save(doc("a"))
         assertTrue(File(dir, "rag").listFiles()!!.none { it.name.endsWith(".part") })
     }
+
+    @Test
+    fun `late indexing cannot restore a deleted sample, but the sample can be added again`() = runBlocking {
+        for (deleteAll in listOf(false, true)) {
+            val original = doc("sample", DocumentOrigin.SAMPLE)
+            val addedAgain = original.copy(addedAtMs = 1L)
+            var wanted: RagDocument? = original
+            store.save(original)
+            wanted = null
+            if (deleteAll) store.deleteAll() else store.delete(original.id)
+            assertTrue(store.loadAll().isEmpty())
+
+            assertEquals(false, store.save(original.copy(indexedAtMs = 100L)) { wanted === original })
+            wanted = addedAgain
+            assertTrue(store.save(addedAgain) { wanted === addedAgain })
+            assertEquals(false, store.save(original.copy(indexedAtMs = 100L)) { wanted === original })
+            assertEquals(addedAgain.addedAtMs, store.loadAll().single().addedAtMs)
+            assertEquals(addedAgain.indexedAtMs, store.loadAll().single().indexedAtMs)
+        }
+    }
+
+    @Test
+    fun `a failed save removes the temporary file`() = runBlocking {
+        val blockedTarget = File(dir, "rag/a.json")
+        blockedTarget.mkdirs()
+        File(blockedTarget, "child").writeText("Keep this file")
+        val failure = runCatching { store.save(doc("a")) }.exceptionOrNull()
+        assertTrue(failure is java.io.IOException)
+        assertTrue(File(blockedTarget, "child").isFile)
+        assertTrue(File(dir, "rag").listFiles()!!.none { it.name.endsWith(".part") })
+    }
 }

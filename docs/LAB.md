@@ -22,7 +22,7 @@ registered in `ExperimentRegistry`. Pure logic has JVM unit tests.
 | Id | Architecture / measurement | Core idea |
 |---|---|---|
 | `sandbox` | Single step | Run one prompt on a tier with a full config and watch the trace. Smoke test of the foundation. |
-| `rag` | On-device RAG | Chunk and embed documents on the phone, retrieve by cosine similarity, answer with citations, compare with/without retrieval, judge groundedness. |
+| `rag` | On-device RAG | Chunk and embed documents on the phone, retrieve by cosine similarity, answer with citations, compare with/without retrieval, judge groundedness. Choosing a cloud answer engine or judge sends the question and retrieved fragments to that engine. |
 | `agent` | ReAct agent | Multi-step loop with several tools (time, calculator, device info, web search, notes, document lookup) and a visible thought/action/observation trace. Measures tool-use reliability per tier. |
 | `router` | Hybrid edge/cloud | Classify the prompt, route it (local vs cloud), cascade with escalation on low confidence, and a PII gateway that redacts locally before anything reaches the cloud. |
 | `refine` | Planner, worker, critic | Plan, execute, critique and revise; LLM-as-judge; self-consistency (N samples, majority vote); prompt-strategy comparison (zero-shot, few-shot, chain-of-thought). |
@@ -31,7 +31,7 @@ registered in `ExperimentRegistry`. Pure logic has JVM unit tests.
 | `soak` | Thermal soak | Back-to-back generations for 1-10 minutes; speed over time, first-vs-last-third change, peak thermal status and coarse battery drain. |
 | `vision` | On-device vision | Object detector, classifier, face detector and image embedder on one photo: cold run, warm mean/min/max, load time, RAM and thermal, next to a language model on the same photo. |
 | `hybrid` | Hybrid vision pipeline | Whole photo vs detect-and-crop vs local text description: bytes uploaded, savings, local and model time. |
-| `privacy` | Image privacy | Mosaic faces (and people) on the phone and re-detect: only if no face is left, ask the cloud model about the redacted photo (optionally, off by default, also about the original). A face missed by the first detection is not caught. |
+| `privacy` | Image privacy | Mosaic faces (and optionally people) on the phone and verify the result. A remaining face or a person with less than 80% mosaic coverage blocks sending. After verification, the cloud model can compare the filtered photo with the original if explicitly enabled. |
 | `photorag` | Visual RAG | Index photos on the phone (objects, scene labels, image and text vectors), search by words or by example photo, and send the model only a numbered contact sheet of the retrieved ones; optionally the same question over every photo as the baseline. |
 | `visionbench` | Multimodal benchmark | Eight image questions with known answers, drawn by the app, run by engine and image size: pass rate, latency, bytes uploaded, errors and CSV copy. |
 | `memory` | Context management | Rolling summarisation and a long-term fact store to stay inside the 1k/2k token budgets of the small engines. |

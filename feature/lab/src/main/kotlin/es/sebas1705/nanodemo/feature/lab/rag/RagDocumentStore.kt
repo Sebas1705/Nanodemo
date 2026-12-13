@@ -1,9 +1,16 @@
 package es.sebas1705.nanodemo.feature.lab.rag
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
 /**
  * Documents persisted as JSON in app storage, one file per document so saving one does not rewrite the rest
@@ -14,6 +21,7 @@ import java.io.File
  */
 class RagDocumentStore(private val directory: File) {
 
+    private val lock = Mutex()
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     /** Names of files that failed to load in the last [loadAll]. */
@@ -36,21 +44,38 @@ class RagDocumentStore(private val directory: File) {
         docs.sortedWith(compareBy({ it.origin != DocumentOrigin.SAMPLE }, { it.addedAtMs }, { it.title }))
     }
 
-    /** Writes through a temp file and renames, so a crash mid-write never leaves a half-written document. */
-    suspend fun save(document: RagDocument) = withContext(Dispatchers.IO) {
-        directory.mkdirs()
-        val target = fileFor(document.id)
-        val temp = File(directory, target.name + ".part")
-        temp.writeText(json.encodeToString(RagDocument.serializer(), document))
-        if (!temp.renameTo(target)) {
-            target.delete()
-            check(temp.renameTo(target)) { "Could not save document \"${document.title}\"" }
+    /** Writes atomically if the caller still wants this version of the document. */
+    suspend fun save(document: RagDocument, isWanted: () -> Boolean = { true }): Boolean = lock.withLock {
+        withContext(Dispatchers.IO) {
+            if (!isWanted()) return@withContext false
+            directory.mkdirs()
+            val target = fileFor(document.id)
+            val temp = File(directory, target.name + ".part")
+            try {
+                temp.writeText(json.encodeToString(RagDocument.serializer(), document))
+                ensureActive()
+                if (!isWanted()) return@withContext false
+                Files.move(temp.toPath(), target.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+                true
+            } finally {
+                temp.delete()
+            }
         }
     }
 
-    suspend fun delete(id: String) = withContext(Dispatchers.IO) { fileFor(id).delete() }
+    suspend fun delete(id: String) = lock.withLock {
+        withContext(Dispatchers.IO) { deleteFile(fileFor(id)) }
+    }
 
-    suspend fun deleteAll() = withContext(Dispatchers.IO) {
-        directory.listFiles().orEmpty().forEach { it.delete() }
+    suspend fun deleteAll() = lock.withLock {
+        withContext(Dispatchers.IO) {
+            if (!directory.exists()) return@withContext
+            val files = directory.listFiles() ?: throw IOException("Could not list documents")
+            files.forEach(::deleteFile)
+        }
+    }
+
+    private fun deleteFile(file: File) {
+        Files.deleteIfExists(file.toPath())
     }
 }

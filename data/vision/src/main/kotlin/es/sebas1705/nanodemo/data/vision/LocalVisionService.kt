@@ -11,9 +11,11 @@ import com.google.mediapipe.tasks.vision.imageclassifier.ImageClassifier
 import com.google.mediapipe.tasks.vision.imageembedder.ImageEmbedder
 import com.google.mediapipe.tasks.vision.objectdetector.ObjectDetector
 import dagger.hilt.android.qualifiers.ApplicationContext
+import es.sebas1705.nanodemo.domain.models.abortOnCancel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -44,6 +46,7 @@ class LocalVisionService @Inject constructor(
 ) {
     private val lock = Mutex()
     private var detector: ObjectDetector? = null
+    private var peopleDetector: ObjectDetector? = null
     private var classifier: ImageClassifier? = null
     private var faces: FaceDetector? = null
     private var embedder: ImageEmbedder? = null
@@ -56,40 +59,33 @@ class LocalVisionService @Inject constructor(
     fun isAvailable(model: VisionModel): Boolean = looksLikeModel(file(model))
 
     /** Downloads `model`, emitting the percentage as it goes. Throws [VisionDownloadException] on a bad HTTP status. */
-    fun download(model: VisionModel): Flow<Int> = flow {
+    fun download(model: VisionModel): Flow<Int> = channelFlow {
         val target = file(model)
-        val temp = File(target.parentFile, model.fileName + ".part")
         val connection = (URL(model.url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
         }
+        val temp = File.createTempFile(model.fileName, ".part", target.parentFile)
         Log.d(TAG, "download: GET ${model.url}")
         try {
-            if (connection.responseCode !in 200..299) throw VisionDownloadException(connection.responseCode)
-            val total = connection.contentLengthLong.takeIf { it > 0 } ?: model.approxBytes
-            var done = 0L
+            val status = abortOnCancel(connection::disconnect) { connection.responseCode }
+            if (status !in 200..299) throw VisionDownloadException(status)
+            val length = connection.contentLengthLong
+            val total = length.takeIf { it > 0 } ?: model.approxBytes
             var last = -1
-            connection.inputStream.use { input ->
-                temp.outputStream().use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read == -1) break
-                        output.write(buffer, 0, read)
-                        done += read
-                        val percent = ((done * 100) / total).toInt().coerceIn(0, 100)
-                        if (percent != last) {
-                            last = percent
-                            emit(percent)
-                        }
-                    }
+            copyModelResponse(length, connection::disconnect, { connection.inputStream }, { temp.outputStream() }) { done ->
+                val percent = ((done * 100) / total).toInt().coerceIn(0, 100)
+                if (percent != last) {
+                    last = percent
+                    send(percent)
                 }
             }
             if (!looksLikeModel(temp)) throw IOException("the downloaded file is not a TensorFlow Lite model")
+            ensureActive()
             if (!temp.renameTo(target)) throw IOException("could not move the downloaded model into place")
         } finally {
             connection.disconnect()
-            temp.delete() // no-op once it was renamed
+            temp.delete()
         }
     }.flowOn(Dispatchers.IO)
 
@@ -104,6 +100,23 @@ class LocalVisionService @Inject constructor(
                     .build()
                 ObjectDetector.createFromOptions(context, options)
             }.also { detector = it }
+            timed {
+                d.detect(BitmapImageBuilder(bitmap).build()).detections().mapNotNull { it.toDetection(bitmap, threshold) }
+            }
+        }
+
+    /** Person detections for the privacy filter, with no result cap. */
+    suspend fun detectPeople(bitmap: Bitmap): Timed<List<VisionDetection>>? =
+        run(VisionModel.OBJECT_DETECTOR) {
+            val threshold = 0.3f
+            val d = peopleDetector ?: loadTimed {
+                val options = ObjectDetector.ObjectDetectorOptions.builder()
+                    .setBaseOptions(baseOptions(VisionModel.OBJECT_DETECTOR))
+                    .setCategoryAllowlist(listOf("person"))
+                    .setScoreThreshold(threshold)
+                    .build()
+                ObjectDetector.createFromOptions(context, options)
+            }.also { peopleDetector = it }
             timed {
                 d.detect(BitmapImageBuilder(bitmap).build()).detections().mapNotNull { it.toDetection(bitmap, threshold) }
             }
@@ -158,6 +171,7 @@ class LocalVisionService @Inject constructor(
 
     fun close() {
         detector?.close(); detector = null
+        peopleDetector?.close(); peopleDetector = null
         classifier?.close(); classifier = null
         faces?.close(); faces = null
         embedder?.close(); embedder = null

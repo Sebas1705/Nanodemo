@@ -12,7 +12,9 @@
     <!-- Embedding model card -->
     <string name="rag_embedder_ready">● Modelo de embeddings listo (en el dispositivo)</string>
     <string name="rag_embedder_title">Modelo de embeddings</string>
-    <string name="rag_embedder_needed">Para convertir los textos en vectores hace falta un modelo pequeño (unos 6 MB, una sola vez). Después todo ocurre en el dispositivo, sin enviar nada a la nube.</string>
+    <string name="rag_embedder_needed">Un modelo pequeño (unos 6 MB, con una sola descarga) indexa y busca en tus documentos en el dispositivo. Si eliges un motor en la nube para responder o evaluar, ese motor recibe los fragmentos recuperados y tu pregunta.</string>
+    <string name="rag_cloud_notice">Cuando hagas una pregunta, el motor en la nube seleccionado recibirá tu pregunta y los fragmentos recuperados.</string>
+    <string name="rag_notice_store_failed">No se han podido guardar los cambios en tus documentos.</string>
     <string name="rag_embedder_download">Descargar modelo</string>
     <string name="rag_embedder_downloading">Descargando el modelo de embeddings…</string>
     <string name="rag_embedder_percent">%1$d%%</string>

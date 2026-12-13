@@ -122,7 +122,7 @@ private fun ReportCards(report: PrivacyReport) {
             color = if (report.verified) DemoColors.TierA else DemoColors.Danger,
         )
         Text(
-            stringResource(R.string.privacy_counts, report.facesFound, report.peopleFound, report.hiddenRegions, report.facesRemaining),
+            stringResource(R.string.privacy_counts, report.facesFound, report.peopleFound, report.hiddenRegions, report.facesRemaining, report.peopleRemaining),
             style = readoutStyle,
             color = DemoColors.Muted,
         )

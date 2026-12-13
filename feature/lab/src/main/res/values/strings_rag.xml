@@ -12,7 +12,9 @@
     <!-- Embedding model card -->
     <string name="rag_embedder_ready">● Embedding model ready (on the device)</string>
     <string name="rag_embedder_title">Embedding model</string>
-    <string name="rag_embedder_needed">Turning texts into vectors takes a small model (about 6 MB, once). After that everything happens on the device, with nothing sent to the cloud.</string>
+    <string name="rag_embedder_needed">A small model (about 6 MB, downloaded once) indexes and searches your documents on the device. If you choose a cloud engine to answer or judge, it receives the retrieved document fragments and your question.</string>
+    <string name="rag_cloud_notice">The selected cloud engine receives your question and the retrieved document fragments when you ask.</string>
+    <string name="rag_notice_store_failed">Could not save changes to your documents.</string>
     <string name="rag_embedder_download">Download model</string>
     <string name="rag_embedder_downloading">Downloading the embedding model…</string>
     <string name="rag_embedder_percent">%1$d%%</string>

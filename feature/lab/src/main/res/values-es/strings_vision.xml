@@ -76,7 +76,7 @@
     <string name="hybrid_region">región: %1$s</string>
     <string name="hybrid_fell_back">no se detectó nada, se envió la foto entera</string>
 
-    <string name="privacy_intro">Oculta las caras en el móvil antes de que una foto llegue a un modelo en la nube y comprueba con el mismo detector que no queda ninguna; si queda, no se envía nada. Una cara que el detector no vea la primera vez seguirá visible. Muestra lo que recibió el modelo y cómo cambia su respuesta.</string>
+    <string name="privacy_intro">Oculta las caras y, en el modo de caras y personas, también a las personas enteras en el móvil. La comprobación bloquea el envío si todavía detecta una cara o una persona que el mosaico no cubre lo suficiente. Los detectores pueden pasar por alto caras y personas.</string>
     <string name="privacy_hide">Qué ocultar</string>
     <string name="privacy_mode_faces">Caras</string>
     <string name="privacy_mode_people">Caras y personas enteras</string>
@@ -86,7 +86,7 @@
     <string name="privacy_step_faces">Detectar caras</string>
     <string name="privacy_step_people">Detectar personas</string>
     <string name="privacy_step_mosaic">Ocultar regiones</string>
-    <string name="privacy_step_verify">Comprobar que no queda nada</string>
+    <string name="privacy_step_verify">Comprobar la foto filtrada</string>
     <string name="privacy_step_answer_redacted">Respuesta sobre la foto filtrada</string>
     <string name="privacy_step_answer_original">Respuesta sobre la foto original</string>
     <plurals name="privacy_faces_detail">
@@ -97,18 +97,15 @@
         <item quantity="one">%1$d región, %2$s → %3$s</item>
         <item quantity="other">%1$d regiones, %2$s → %3$s</item>
     </plurals>
-    <plurals name="privacy_verify_detail">
-        <item quantity="one">%1$d cara aún detectada</item>
-        <item quantity="other">%1$d caras aún detectadas</item>
-    </plurals>
+    <string name="privacy_verify_detail">Caras restantes: %1$d · Personas sin suficiente cobertura: %2$d</string>
     <string name="privacy_no_models">Falta descargar un modelo de detección que este modo necesita</string>
     <string name="privacy_prompt">Describe esta foto en dos frases. Indica cuántas personas ves.</string>
-    <string name="privacy_verdict_ok">Comprobación superada: el mismo detector no encuentra caras en la foto filtrada</string>
-    <string name="privacy_verdict_leak">Todavía se detecta una cara, así que no se ha enviado nada</string>
-    <string name="privacy_counts">caras %1$d · personas %2$d · ocultas %3$d · restantes %4$d</string>
+    <string name="privacy_verdict_ok">Comprobación superada. No se detectan caras restantes ni personas sin suficiente cobertura.</string>
+    <string name="privacy_verdict_leak">Se ha detectado una cara o una persona sin suficiente cobertura. No se ha enviado ninguna foto.</string>
+    <string name="privacy_counts">caras %1$d · personas %2$d · regiones ocultas %3$d · caras restantes %4$d · personas sin suficiente cobertura %5$d</string>
     <string name="privacy_bytes">original %1$s · enviado %2$s</string>
     <string name="privacy_sent">Lo que recibió el modelo</string>
     <string name="privacy_answer_redacted">Respuesta sobre la foto filtrada</string>
     <string name="privacy_answer_original">Respuesta sobre la foto original</string>
-    <string name="privacy_not_sent">No enviado: todavía se detecta una cara</string>
+    <string name="privacy_not_sent">Foto retenida tras la comprobación</string>
 </resources>

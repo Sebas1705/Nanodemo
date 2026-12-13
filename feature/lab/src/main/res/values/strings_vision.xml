@@ -92,7 +92,7 @@
     <string name="hybrid_fell_back">nothing detected, whole photo sent</string>
 
     <!-- Image privacy experiment. -->
-    <string name="privacy_intro">Hides faces on the phone before a photo goes to a cloud model, then checks with the same detector that none is left; otherwise nothing is sent. A face the detector misses the first time stays visible. Shows what the model received and how its answer changes.</string>
+    <string name="privacy_intro">Hides faces and, in faces-and-people mode, whole people on the phone. The check blocks sending if it still detects a face or a person without enough mosaic coverage. Detectors can miss people and faces.</string>
     <string name="privacy_hide">What to hide</string>
     <string name="privacy_mode_faces">Faces</string>
     <string name="privacy_mode_people">Faces and whole people</string>
@@ -102,7 +102,7 @@
     <string name="privacy_step_faces">Detect faces</string>
     <string name="privacy_step_people">Detect people</string>
     <string name="privacy_step_mosaic">Hide regions</string>
-    <string name="privacy_step_verify">Check nothing is left</string>
+    <string name="privacy_step_verify">Check the filtered photo</string>
     <string name="privacy_step_answer_redacted">Answer on the filtered photo</string>
     <string name="privacy_step_answer_original">Answer on the original photo</string>
     <plurals name="privacy_faces_detail">
@@ -114,20 +114,17 @@
         <item quantity="one">%1$d region, %2$s → %3$s</item>
         <item quantity="other">%1$d regions, %2$s → %3$s</item>
     </plurals>
-    <plurals name="privacy_verify_detail">
-        <item quantity="one">%1$d face still detected</item>
-        <item quantity="other">%1$d faces still detected</item>
-    </plurals>
+    <string name="privacy_verify_detail">Remaining faces: %1$d · Insufficiently hidden people: %2$d</string>
     <string name="privacy_no_models">A detection model this mode needs is not downloaded</string>
     <string name="privacy_prompt">Describe this photo in two sentences. Mention how many people you can see.</string>
-    <string name="privacy_verdict_ok">Check passed: the same detector finds no face in the filtered photo</string>
-    <string name="privacy_verdict_leak">A face is still detected, so nothing was sent</string>
+    <string name="privacy_verdict_ok">Check passed. No remaining faces or insufficiently hidden people detected.</string>
+    <string name="privacy_verdict_leak">A face or insufficiently hidden person was detected. Neither photo was sent.</string>
     <!-- Faces found, people found, regions hidden, faces remaining. -->
-    <string name="privacy_counts">faces %1$d · people %2$d · hidden %3$d · remaining %4$d</string>
+    <string name="privacy_counts">faces %1$d · people %2$d · hidden regions %3$d · remaining faces %4$d · insufficiently hidden people %5$d</string>
     <!-- Size of the original JPEG and of the one sent. -->
     <string name="privacy_bytes">original %1$s · sent %2$s</string>
     <string name="privacy_sent">What the model received</string>
     <string name="privacy_answer_redacted">Answer on the filtered photo</string>
     <string name="privacy_answer_original">Answer on the original photo</string>
-    <string name="privacy_not_sent">Not sent: a face is still detected</string>
+    <string name="privacy_not_sent">Photo withheld after verification</string>
 </resources>

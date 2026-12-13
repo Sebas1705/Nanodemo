@@ -47,6 +47,7 @@ import es.sebas1705.nanodemo.core.ui.readoutStyle
 import es.sebas1705.nanodemo.domain.models.InferenceTier
 import es.sebas1705.nanodemo.feature.lab.R
 import es.sebas1705.nanodemo.feature.lab.common.LabTierSelector
+import es.sebas1705.nanodemo.feature.lab.router.isCloud
 import es.sebas1705.nanodemo.feature.lab.trace.PipelineTraceView
 
 /** Questions offered as one-tap examples: one per sample document, plus one the corpus cannot answer. */
@@ -100,6 +101,12 @@ internal fun RagAskTab(viewModel: RagViewModel, sizeClass: ScreenSizeClass, onGo
             enabled = !busy,
         )
         JudgeCard(settings, availability, viewModel::setJudgeEnabled, viewModel::setJudgeTier, enabled = !busy)
+
+        if (settings.tier.isCloud || (settings.judgeEnabled && settings.judgeTier.isCloud)) {
+            AppCard(Modifier.fillMaxWidth(), accent = DemoColors.TierC) {
+                Text(stringResource(R.string.rag_cloud_notice), style = MaterialTheme.typography.bodyMedium, color = DemoColors.Ink)
+            }
+        }
 
         SectionLabel(stringResource(R.string.rag_question_section))
         OutlinedTextField(

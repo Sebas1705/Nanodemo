@@ -96,6 +96,7 @@ object PiiDetector {
         fun offer(candidate: PiiMatch) {
             if (candidate.kind in kinds && taken.none { it.start < candidate.end && candidate.start < it.end }) taken += candidate
         }
+        if (PiiKind.SECRET in kinds) privateKeys(text).forEach(::offer)
         urls(text).forEach(::offer)
         secrets(text).forEach(::offer)
         emails(text).forEach(::offer)
@@ -231,6 +232,25 @@ object PiiDetector {
 
     // ---- API keys and other secrets -----------------------------------------------------------------------
 
+    private val privateKeyHeader = Regex("""-----BEGIN ((?:[A-Z0-9_-]+ )*PRIVATE KEY(?: BLOCK)?)-----""")
+    private const val KEY_LINE_BREAK = """(?:\r\n|\n|\r|\\r\\n|\\n|\\r)"""
+
+    private fun privateKeys(text: String): List<PiiMatch> {
+        val matches = mutableListOf<PiiMatch>()
+        var cursor = 0
+        while (cursor < text.length) {
+            val header = privateKeyHeader.find(text, cursor) ?: break
+            val label = Regex.escape(header.groupValues[1])
+            val footer = Regex("""$KEY_LINE_BREAK[ \t]*-----END ${label}-----(?=[ \t]*(?:$KEY_LINE_BREAK|["']|$))""")
+                .find(text, header.range.last + 1)
+            val end = footer?.range?.last?.plus(1) ?: text.length
+            val start = header.range.first
+            matches += PiiMatch(PiiKind.SECRET, start, end, text.substring(start, end))
+            cursor = end
+        }
+        return matches
+    }
+
     /** Provider-specific shapes: the whole token is replaced. */
     private val knownSecretShapes = listOf(
         Regex("""\bsk-[A-Za-z0-9_\-]{20,}\b"""), // OpenAI-style
@@ -242,7 +262,6 @@ object PiiDetector {
         Regex("""\bglpat-[A-Za-z0-9_\-]{20,}"""), // GitLab
         Regex("""\bxox[baprs]-[A-Za-z0-9\-]{10,}"""), // Slack
         Regex("""\beyJ[A-Za-z0-9_\-]{8,}\.eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}"""), // JWT
-        Regex("""-----BEGIN [A-Z ]*PRIVATE KEY-----"""),
         Regex("""(?i)\bbearer\s+[A-Za-z0-9_\-.=+/]{20,}"""),
     )
 

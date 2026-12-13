@@ -49,6 +49,17 @@ data class NormBox(val left: Float, val top: Float, val right: Float, val bottom
     }
 }
 
+/** The pixel-aligned area hidden by the default mosaic, in normalized coordinates. */
+fun NormBox.mosaicRegion(imageWidth: Int, imageHeight: Int): NormBox {
+    val rect = mosaicPixels(imageWidth, imageHeight)
+    return NormBox.fromPixels(rect.left.toFloat(), rect.top.toFloat(), rect.right.toFloat(), rect.bottom.toFloat(), imageWidth, imageHeight)
+}
+
+internal const val MOSAIC_MARGIN = 0.25f
+
+internal fun NormBox.mosaicPixels(imageWidth: Int, imageHeight: Int, margin: Float = MOSAIC_MARGIN): PixelRect =
+    expand(margin).toPixels(imageWidth, imageHeight)
+
 /** A rectangle in whole pixels; `right` and `bottom` are exclusive. */
 data class PixelRect(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     val width: Int get() = right - left

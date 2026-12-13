@@ -3,6 +3,7 @@ package es.sebas1705.nanodemo.feature.lab.rag
 import androidx.annotation.StringRes
 import es.sebas1705.nanodemo.domain.models.InferenceTier
 import es.sebas1705.nanodemo.feature.lab.R
+import es.sebas1705.nanodemo.feature.lab.router.isCloud
 
 /** State of the embedding model download (the History search shows the same states for the same model). */
 sealed interface EmbedderState {
@@ -40,6 +41,9 @@ data class RagSettings(
     val chunker: ChunkerConfig get() = ChunkerConfig.forTarget(chunkTargetChars)
     val retrieval: RetrievalOptions get() = RetrievalOptions(topK = topK, minScore = minScore.toDouble(), mmr = mmr)
 }
+
+internal fun selectRagEngine(current: InferenceTier, usable: List<InferenceTier>): InferenceTier =
+    if (current.isCloud || current in usable) current else usable.firstOrNull { !it.isCloud } ?: current
 
 data class IndexingState(
     val running: Boolean = false,

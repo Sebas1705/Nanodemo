@@ -2,6 +2,7 @@ package es.sebas1705.nanodemo.feature.lab.vision
 
 import es.sebas1705.nanodemo.data.vision.NormBox
 import es.sebas1705.nanodemo.data.vision.VisionDetection
+import es.sebas1705.nanodemo.data.vision.mosaicRegion
 import es.sebas1705.nanodemo.domain.models.ChatMessage
 import es.sebas1705.nanodemo.domain.models.GenerationConfig
 import es.sebas1705.nanodemo.domain.models.InferenceTier
@@ -24,8 +25,9 @@ data class PrivacyReport(
     val facesFound: Int,
     val peopleFound: Int,
     val hiddenRegions: Int,
-    /** Faces still detected after hiding; zero means the filter did its job. */
     val facesRemaining: Int,
+    /** People detected outside the mosaic coverage threshold. */
+    val peopleRemaining: Int,
     val originalBytes: Long,
     val redactedBytes: Long,
     val detectMs: Long,
@@ -38,10 +40,10 @@ data class PrivacyReport(
     val redacted: VisionFrame?,
     val modelMissing: Boolean,
 ) {
-    val verified: Boolean get() = !modelMissing && facesRemaining == 0
+    val verified: Boolean get() = !modelMissing && !blocked
 
-    /** The check still found a face, so neither photo was sent to the model. */
-    val blocked: Boolean get() = !modelMissing && facesRemaining > 0
+    /** Verification found a face or a person with too little mosaic coverage. */
+    val blocked: Boolean get() = !modelMissing && (facesRemaining > 0 || peopleRemaining > 0)
 }
 
 interface PrivacyTexts {
@@ -53,7 +55,7 @@ interface PrivacyTexts {
     fun stepAnswerOriginal(): String
     fun facesDetail(count: Int, ms: Long): String
     fun mosaicDetail(regions: Int, before: String, after: String): String
-    fun verifyDetail(remaining: Int): String
+    fun verifyDetail(facesRemaining: Int, peopleRemaining: Int): String
     fun noModels(): String
     fun notSent(): String
     fun prompt(): String
@@ -68,9 +70,10 @@ object EnglishPrivacyTexts : PrivacyTexts {
     override fun stepAnswerOriginal() = "Answer on the original photo"
     override fun facesDetail(count: Int, ms: Long) = "$count in $ms ms"
     override fun mosaicDetail(regions: Int, before: String, after: String) = "$regions regions, $before -> $after"
-    override fun verifyDetail(remaining: Int) = if (remaining == 0) "no face detected after hiding" else "$remaining faces still detected"
+    override fun verifyDetail(facesRemaining: Int, peopleRemaining: Int) =
+        "Remaining faces: $facesRemaining · Insufficiently hidden people: $peopleRemaining"
     override fun noModels() = "A detection model this mode needs is not downloaded"
-    override fun notSent() = "A face is still detected: nothing is sent"
+    override fun notSent() = "A face or insufficiently hidden person is still detected"
     override fun prompt() = "Describe this photo in two sentences. Mention how many people you can see."
 }
 
@@ -80,13 +83,27 @@ fun regionsToHide(faces: List<VisionDetection>, objects: List<VisionDetection>, 
     return (faces + people).map { it.box }
 }
 
-/**
- * Image privacy as a pipeline step in front of a cloud model: find the faces (and optionally the people) on the
- * phone, replace them with a mosaic, check with the same detector that none survives, and only then ask the model.
- * If a needed model is missing or a face is still found, nothing is sent. The check cannot find a face the detector
- * missed in the first place.
- * It can also ask the model about the untouched photo, to show what the filter changes in the answer.
- */
+/** Tests the union of the hidden rectangles so overlapping mosaics count only once. */
+internal fun NormBox.isMostlyHidden(regions: List<NormBox>): Boolean {
+    if (area <= 0f) return false
+    val intersections = regions.map { region ->
+        NormBox(maxOf(left, region.left), maxOf(top, region.top), minOf(right, region.right), minOf(bottom, region.bottom))
+    }.filter { it.area > 0f }
+    val edges = intersections.flatMap { listOf(it.left, it.right) }.distinct().sorted()
+    val covered = edges.zipWithNext().sumOf { (start, end) ->
+        val spans = intersections.filter { it.left <= start && it.right >= end }.sortedBy { it.top }
+        var bottomEdge = top
+        var height = 0f
+        for (span in spans) {
+            height += (span.bottom - maxOf(bottomEdge, span.top)).coerceAtLeast(0f)
+            bottomEdge = maxOf(bottomEdge, span.bottom)
+        }
+        ((end - start) * height).toDouble()
+    }
+    return covered >= area * 0.8f
+}
+
+/** Mosaics detections on the phone and verifies the filtered photo before asking the model. */
 class PrivacyRunner(
     private val runner: PipelineRunner,
     private val port: VisionPort,
@@ -100,8 +117,8 @@ class PrivacyRunner(
 
         val people = if (mode == HideMode.FACES_AND_PEOPLE) {
             runner.local(StepKind.VISION, texts.stepPeople()) {
-                val r = port.detectObjects(frame)
-                LocalOutcome(r, r?.value?.filter { it.label.equals("person", true) }?.describe() ?: texts.noModels(), r?.let { "${it.inferenceMs} ms" })
+                val r = port.detectPeople(frame)
+                LocalOutcome(r, r?.value?.describe() ?: texts.noModels(), r?.let { texts.facesDetail(it.value.size, it.inferenceMs) })
             } ?: return missingModel(frame)
         } else null
         val objects = people?.value.orEmpty()
@@ -112,16 +129,25 @@ class PrivacyRunner(
             LocalOutcome(out, detail = texts.mosaicDetail(boxes.size, formatBytes(frame.uploadBytes), formatBytes(out.uploadBytes)))
         }
 
-        val remaining = runner.local(StepKind.VALIDATE, texts.stepVerify()) {
-            val again = if (boxes.isEmpty()) faces.value.size else port.detectFaces(redacted)?.value?.size
-            LocalOutcome(again, detail = again?.let(texts::verifyDetail) ?: texts.noModels())
+        val (facesRemaining, peopleRemaining) = runner.local<Pair<Int, Int>?>(StepKind.VALIDATE, texts.stepVerify()) {
+            val remainingFaces = if (boxes.isEmpty()) 0 else port.detectFaces(redacted)?.value?.size
+            val remainingPeople = if (mode == HideMode.FACES_AND_PEOPLE) {
+                val regions = boxes.map { it.mosaicRegion(frame.width, frame.height) }
+                port.detectPeople(redacted)?.value?.count { !it.box.isMostlyHidden(regions) }
+            } else 0
+            if (remainingFaces == null || remainingPeople == null) {
+                LocalOutcome(null, detail = texts.noModels())
+            } else {
+                LocalOutcome(remainingFaces to remainingPeople, detail = texts.verifyDetail(remainingFaces, remainingPeople))
+            }
         } ?: return missingModel(frame)
 
         val report = PrivacyReport(
             facesFound = faces.value.size,
-            peopleFound = objects.count { it.label.equals("person", true) },
+            peopleFound = objects.size,
             hiddenRegions = boxes.size,
-            facesRemaining = remaining,
+            facesRemaining = facesRemaining,
+            peopleRemaining = peopleRemaining,
             originalBytes = frame.uploadBytes,
             redactedBytes = redacted.uploadBytes,
             detectMs = faces.inferenceMs + (people?.inferenceMs ?: 0L),
@@ -132,8 +158,7 @@ class PrivacyRunner(
             redacted = redacted,
             modelMissing = false,
         )
-        // Without hiding anything there is nothing the check could add: a photo with no faces goes through.
-        if (remaining > 0) {
+        if (report.blocked) {
             runner.recorder.skip(StepKind.GENERATE, texts.stepAnswerRedacted(), texts.notSent(), tier)
             return report
         }
@@ -164,7 +189,7 @@ class PrivacyRunner(
     }
 
     private fun missingModel(frame: VisionFrame) = PrivacyReport(
-        facesFound = 0, peopleFound = 0, hiddenRegions = 0, facesRemaining = 0,
+        facesFound = 0, peopleFound = 0, hiddenRegions = 0, facesRemaining = 0, peopleRemaining = 0,
         originalBytes = frame.uploadBytes, redactedBytes = 0L, detectMs = 0L,
         redactedAnswer = null, redactedError = texts.noModels(), originalAnswer = null, originalError = null,
         redacted = null, modelMissing = true,

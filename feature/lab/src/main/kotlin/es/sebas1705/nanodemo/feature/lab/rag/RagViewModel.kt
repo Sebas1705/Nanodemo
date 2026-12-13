@@ -14,6 +14,7 @@ import es.sebas1705.nanodemo.domain.usescases.inference.CapabilitiesOfUseCase
 import es.sebas1705.nanodemo.domain.usescases.inference.ObserveAvailabilityUseCase
 import es.sebas1705.nanodemo.domain.usescases.inference.RunStepUseCase
 import es.sebas1705.nanodemo.feature.lab.R
+import es.sebas1705.nanodemo.feature.lab.router.isCloud
 import es.sebas1705.nanodemo.feature.lab.common.usableTiers
 import es.sebas1705.nanodemo.feature.lab.common.LabTexts
 import es.sebas1705.nanodemo.feature.lab.trace.PipelineRunner
@@ -86,18 +87,18 @@ class RagViewModel @Inject constructor(
 
     private var job: Job? = null
 
+    private val loadDocuments = viewModelScope.launch {
+        _documents.value = store.loadAll()
+        if (store.lastSkipped.isNotEmpty()) {
+            _notice.value = texts.plural(R.plurals.rag_notice_skipped_docs, store.lastSkipped.size, store.lastSkipped.size)
+        }
+    }
+
     init {
         viewModelScope.launch {
-            _documents.value = store.loadAll()
-            if (store.lastSkipped.isNotEmpty()) {
-                _notice.value = texts.plural(R.plurals.rag_notice_skipped_docs, store.lastSkipped.size, store.lastSkipped.size)
-            }
-        }
-        // Start on an engine that works instead of on one that is not installed.
-        viewModelScope.launch {
-            val usable = availability.first { map -> map.usableTiers().isNotEmpty() }.usableTiers()
+            val usable = availability.first { map -> map.usableTiers().any { !it.isCloud } }.usableTiers()
             _settings.update { s ->
-                if (s.tier in usable) s else s.copy(tier = usable.first(), judgeTier = usable.first())
+                s.copy(tier = selectRagEngine(s.tier, usable), judgeTier = selectRagEngine(s.judgeTier, usable))
             }
         }
     }
@@ -192,24 +193,43 @@ class RagViewModel @Inject constructor(
 
     private fun addDocuments(docs: List<RagDocument>, truncated: Boolean) {
         viewModelScope.launch {
-            _documents.update { it + docs }
-            docs.forEach { store.save(it) }
+            loadDocuments.join()
+            val present = _documents.value.map { it.id }.toSet()
+            val added = docs.filterNot { it.id in present }
+            _documents.update { it + added }
             if (truncated) _notice.value = texts.string(R.string.rag_notice_truncated, TextImport.MAX_CHARS)
+            added.forEach { document ->
+                storeChange { store.save(document) { wants(document) } }
+            }
             if (_embedderState.value == EmbedderState.Ready) indexPending()
         }
     }
 
     fun deleteDocument(id: String) {
         viewModelScope.launch {
+            loadDocuments.join()
             _documents.update { docs -> docs.filterNot { it.id == id } }
-            store.delete(id)
+            storeChange { store.delete(id) }
         }
     }
 
     fun deleteAll() {
         viewModelScope.launch {
+            loadDocuments.join()
             _documents.value = emptyList()
-            store.deleteAll()
+            storeChange { store.deleteAll() }
+        }
+    }
+
+    private fun wants(document: RagDocument): Boolean = _documents.value.any { it === document }
+
+    private suspend fun storeChange(change: suspend () -> Unit) {
+        try {
+            change()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _notice.value = texts.string(R.string.rag_notice_store_failed)
         }
     }
 
@@ -231,14 +251,16 @@ class RagViewModel @Inject constructor(
         if (targets.isEmpty()) return
         job = viewModelScope.launch {
             _indexing.value = IndexingState(running = true)
+            val originals = targets.associateBy { it.id }
             try {
                 indexer.indexAll(
                     documents = targets,
                     config = _settings.value.chunker,
                     onProgress = { progress -> _indexing.update { it.copy(progress = progress) } },
                     onDocument = { indexed ->
-                        store.save(indexed)
-                        _documents.update { docs -> docs.map { if (it.id == indexed.id) indexed else it } }
+                        val original = originals.getValue(indexed.id)
+                        _documents.update { docs -> docs.map { if (it === original) indexed else it } }
+                        storeChange { store.save(indexed) { wants(indexed) } }
                     },
                 )
                 _indexing.value = IndexingState()

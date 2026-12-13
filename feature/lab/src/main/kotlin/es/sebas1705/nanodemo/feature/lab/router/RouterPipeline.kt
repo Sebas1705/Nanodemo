@@ -213,7 +213,7 @@ class RouterPipeline(
                 }
 
                 if (needsConfidence) {
-                    val check = confidenceCheck(request, engine.tier, answerCall.answer, exposures)
+                    val check = confidenceCheck(request, classification, engine.tier, answerCall.answer, exposures)
                     attemptLatency += check.latencyMs
                     attemptCost += check.costUsd
                     confidence = check.score
@@ -373,12 +373,15 @@ class RouterPipeline(
     /** Self-assessment (same engine) or JUDGE (another engine) on an answer that passed the heuristics. */
     private suspend fun confidenceCheck(
         request: RouterRequest,
+        classification: Classification,
         answered: InferenceTier,
         answer: String,
         exposures: MutableList<Exposure>,
     ): Confidence {
-        val judge = if (request.confidenceMode == ConfidenceMode.JUDGE) chooseJudge(request, answered) else answered
         val judging = request.confidenceMode == ConfidenceMode.JUDGE
+        val judge = if (judging) {
+            chooseJudge(request, classification, answered) ?: return Confidence(null, 0L, 0.0)
+        } else answered
         val prompt = if (judging) ConfidenceParser.judgePrompt(request.prompt, answer) else ConfidenceParser.selfAssessPrompt(request.prompt, answer)
         // A cloud judge only ever sees masked text, even when the answering engine was local.
         val call = guarded(
@@ -396,13 +399,12 @@ class RouterPipeline(
     }
 
     /** Never a cloud judge for a sensitive prompt under the privacy policy; otherwise prefer a different local engine. */
-    private fun chooseJudge(request: RouterRequest, answered: InferenceTier): InferenceTier {
-        val privacyLocked = request.policy == RoutingPolicy.PRIVACY_FIRST &&
-            (request.markedSensitive || PiiDetector.detect(request.prompt).isNotEmpty())
+    private fun chooseJudge(request: RouterRequest, classification: Classification, answered: InferenceTier): InferenceTier? {
+        val privacyLocked = request.policy == RoutingPolicy.PRIVACY_FIRST && classification.sensitive
         request.judgeTier?.takeIf { it in request.usable && !(privacyLocked && it.isCloud) }?.let { return it }
         val locals = request.usable.filter { !it.isCloud }
         locals.filter { it != answered }.maxByOrNull { EngineProfiles.of(it).quality }?.let { return it }
-        return answered
+        return answered.takeUnless { privacyLocked && it.isCloud }
     }
 
     private fun percent(v: Double) = "${(v * 100).toInt()}%"

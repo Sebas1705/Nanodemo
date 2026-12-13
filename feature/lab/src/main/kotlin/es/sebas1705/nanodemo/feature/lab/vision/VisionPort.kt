@@ -25,6 +25,8 @@ interface VisionFrame {
 /** What a vision pipeline needs from the on-device models and image operations; `null` results mean "model missing". */
 interface VisionPort {
     suspend fun detectObjects(frame: VisionFrame): Timed<List<VisionDetection>>?
+    suspend fun detectPeople(frame: VisionFrame): Timed<List<VisionDetection>>? =
+        detectObjects(frame)?.let { it.copy(value = it.value.filter { detection -> detection.label.equals("person", true) }) }
     suspend fun detectFaces(frame: VisionFrame): Timed<List<VisionDetection>>?
     suspend fun classify(frame: VisionFrame): Timed<List<VisionLabel>>?
     suspend fun embed(frame: VisionFrame): Timed<FloatArray>?

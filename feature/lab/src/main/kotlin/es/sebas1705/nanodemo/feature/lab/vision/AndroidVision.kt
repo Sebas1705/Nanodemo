@@ -62,6 +62,7 @@ class AndroidVisionPort(
     }
 
     override suspend fun detectObjects(frame: VisionFrame): Timed<List<VisionDetection>>? = service.detectObjects(bitmapOf(frame))
+    override suspend fun detectPeople(frame: VisionFrame): Timed<List<VisionDetection>>? = service.detectPeople(bitmapOf(frame))
     override suspend fun detectFaces(frame: VisionFrame): Timed<List<VisionDetection>>? = service.detectFaces(bitmapOf(frame))
     override suspend fun classify(frame: VisionFrame): Timed<List<VisionLabel>>? = service.classify(bitmapOf(frame))
     override suspend fun embed(frame: VisionFrame): Timed<FloatArray>? = service.embed(bitmapOf(frame))

@@ -39,7 +39,7 @@ object ImageOps {
 
     /** The part of `source` inside `box` (with `margin` as a fraction of the box added on each side). */
     fun crop(source: Bitmap, box: NormBox, margin: Float = 0.1f): Bitmap {
-        val r = box.expand(margin).toPixels(source.width, source.height)
+        val r = box.mosaicPixels(source.width, source.height, margin)
         return Bitmap.createBitmap(source, r.left, r.top, r.width, r.height)
     }
 
@@ -47,7 +47,7 @@ object ImageOps {
      * A copy of `source` where every box is replaced by a coarse mosaic (about [blocksAcrossBox] blocks (3 by default: with 6 the BlazeFace detector still found the face) along the
      * longer side of the box), which destroys the detail of a face or a plate while the rest stays untouched.
      */
-    fun mosaic(source: Bitmap, boxes: List<NormBox>, margin: Float = 0.25f, blocksAcrossBox: Int = 3): Bitmap {
+    fun mosaic(source: Bitmap, boxes: List<NormBox>, margin: Float = MOSAIC_MARGIN, blocksAcrossBox: Int = 3): Bitmap {
         val out = source.copy(Bitmap.Config.ARGB_8888, true)
         val canvas = Canvas(out)
         val paint = Paint().apply { isFilterBitmap = false }
