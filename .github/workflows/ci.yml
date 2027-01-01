@@ -9,7 +9,7 @@ name: CI
 # APK is built by release-apk.yml.
 on:
   push:
-    branches: [main, ci/self-hosted-gradle-cache]
+    branches: [main]
   pull_request:
 
 permissions:
