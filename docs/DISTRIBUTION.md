@@ -98,6 +98,10 @@ the owner's PC only while it is free and idle) is under 180 seconds old, the bui
 self-hosted runner (`["self-hosted","pc"]`, see Sebas1705/ci-runner); otherwise it runs on
 `ubuntu-latest`. The fallback is automatic, so a switched-off or busy PC never blocks a build.
 
+On the PC the `setup-gradle` cache is disabled, in `ci.yml` and in `.github/actions/build-release-apk`. The PC keeps its Gradle home between jobs, so the
+cache is never restored there, yet saving it deletes the downloaded jars from that home, and Maven Central answers the
+repeated downloads with HTTP 429. Any new `setup-gradle` step that can run on the PC needs the same setting.
+
 Only `push` (including tag pushes) and `workflow_dispatch` can pick the PC. `pull_request` and every other
 event always use GitHub-hosted runners, because the repository is public and the PC must never run
 untrusted fork code. The release job still uploads only to Firebase App Distribution; nothing about
