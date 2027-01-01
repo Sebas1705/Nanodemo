@@ -11,10 +11,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VisionDownloadTest {
+    @Test
+    fun `only a plain 200 is a whole model`() {
+        assertTrue(isWholeModelResponse(200))
+        listOf(201, 203, 204, 206, 301, 404, 416, 500).forEach { assertFalse("status $it", isWholeModelResponse(it)) }
+    }
+
     @Test
     fun `a valid header does not make a short response complete`() = runBlocking {
         val header = byteArrayOf(0, 0, 0, 0) + "TFL3".toByteArray()

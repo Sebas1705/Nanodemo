@@ -122,15 +122,12 @@ class VisionWorkspace(
     private val _models = MutableStateFlow(VisionModel.entries.associateWith { stateOf(it) })
     val models: StateFlow<Map<VisionModel, ModelState>> = _models.asStateFlow()
 
-    private val _frame = MutableStateFlow<BitmapFrame?>(null)
-    val frame: StateFlow<BitmapFrame?> = _frame.asStateFlow()
-
-    private val _loading = MutableStateFlow(false)
-    val loading: StateFlow<Boolean> = _loading.asStateFlow()
+    private val photo = ActivePhoto<Uri, BitmapFrame>(scope, load = { port.load(it) }, release = { port.clear(keep = it) })
+    val frame: StateFlow<BitmapFrame?> = photo.frame
+    val loading: StateFlow<Boolean> = photo.loading
 
     /** Set when the picked file could not be decoded as an image. */
-    private val _imageFailed = MutableStateFlow(false)
-    val imageFailed: StateFlow<Boolean> = _imageFailed.asStateFlow()
+    val imageFailed: StateFlow<Boolean> = photo.failed
 
     private val downloads = mutableMapOf<VisionModel, Job>()
 
@@ -143,22 +140,7 @@ class VisionWorkspace(
 
     fun isReady(model: VisionModel): Boolean = _models.value[model] == ModelState.Ready
 
-    fun pick(uri: Uri) {
-        scope.launch {
-            _loading.value = true
-            _imageFailed.value = false
-            try {
-                val loaded = port.load(uri)
-                _frame.value = loaded
-                // The previous photo and everything derived from it is no longer needed.
-                port.clear(keep = loaded)
-            } catch (e: Exception) {
-                _imageFailed.value = true
-            } finally {
-                _loading.value = false
-            }
-        }
-    }
+    fun pick(uri: Uri) = photo.pick(uri)
 
     fun download(model: VisionModel) {
         if (downloads[model]?.isActive == true || isReady(model)) return

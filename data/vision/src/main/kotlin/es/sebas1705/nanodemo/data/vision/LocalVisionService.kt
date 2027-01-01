@@ -58,7 +58,7 @@ class LocalVisionService @Inject constructor(
 
     fun isAvailable(model: VisionModel): Boolean = looksLikeModel(file(model))
 
-    /** Downloads `model`, emitting the percentage as it goes. Throws [VisionDownloadException] on a bad HTTP status. */
+    /** Downloads `model`, emitting the percentage as it goes. Throws [VisionDownloadException] unless the status is 200. */
     fun download(model: VisionModel): Flow<Int> = channelFlow {
         val target = file(model)
         val connection = (URL(model.url).openConnection() as HttpURLConnection).apply {
@@ -69,7 +69,7 @@ class LocalVisionService @Inject constructor(
         Log.d(TAG, "download: GET ${model.url}")
         try {
             val status = abortOnCancel(connection::disconnect) { connection.responseCode }
-            if (status !in 200..299) throw VisionDownloadException(status)
+            if (!isWholeModelResponse(status)) throw VisionDownloadException(status)
             val length = connection.contentLengthLong
             val total = length.takeIf { it > 0 } ?: model.approxBytes
             var last = -1

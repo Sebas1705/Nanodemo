@@ -96,7 +96,18 @@ object PiiDetector {
         fun offer(candidate: PiiMatch) {
             if (candidate.kind in kinds && taken.none { it.start < candidate.end && candidate.start < it.end }) taken += candidate
         }
-        if (PiiKind.SECRET in kinds) privateKeys(text).forEach(::offer)
+        // A quoted secret is one value: it takes over whatever was found inside it, so no part of it is left out.
+        fun absorb(candidate: PiiMatch) {
+            val inside = taken.filter { it.start < candidate.end && candidate.start < it.end }
+            val start = minOf(candidate.start, inside.minOfOrNull { it.start } ?: candidate.start)
+            val end = maxOf(candidate.end, inside.maxOfOrNull { it.end } ?: candidate.end)
+            taken.removeAll(inside)
+            taken += PiiMatch(PiiKind.SECRET, start, end, text.substring(start, end))
+        }
+        if (PiiKind.SECRET in kinds) {
+            privateKeys(text).forEach(::offer)
+            quotedSecrets(text).forEach(::absorb)
+        }
         urls(text).forEach(::offer)
         secrets(text).forEach(::offer)
         emails(text).forEach(::offer)
@@ -265,10 +276,106 @@ object PiiDetector {
         Regex("""(?i)\bbearer\s+[A-Za-z0-9_\-.=+/]{20,}"""),
     )
 
-    /** `api_key = "..."`, `password: ...`: only the value is replaced, the key name stays readable. */
+    /** Names that announce a secret, in English and Spanish. A prefix such as `DB_` or `OPENAI_` is allowed. */
+    private const val SECRET_NAMES =
+        """api[_\-\s]?key|apikey|client[_\-\s]?secret|secret[_\-\s]?key|access[_\-\s]?key|private[_\-\s]?key|""" +
+            """access[_\-\s]?token|auth[_\-\s]?token|password|passwd|passphrase|pwd|contrase[nñÑ]a|""" +
+            """clave\s+(?:de\s+)?(?:api|acceso)|clave\s+secreta|secret|token|clave"""
+
+    /** `password: hunter2!`: only the value is replaced, the key name stays readable. Quoted values go to [quotedSecrets]. */
     private val assignment = Regex(
-        """(?i)\b(?:api[_\-\s]?key|apikey|secret|client[_\-\s]?secret|access[_\-\s]?token|auth[_\-\s]?token|token|password|passwd|pwd|contraseña|contrasena|clave)\b["']?\s*[:=]\s*["']?([^\s"',;]{6,})""",
+        """(?i)(?<![A-Za-z0-9])(?:$SECRET_NAMES)\b["']?\s*[:=]\s*(?!\\?["'“”‘’«„`])([^\s"',;]{6,})""",
     )
+
+    /** A key, an operator and an opening quote (`"password": "`, `pwd = '`, `clave: «`), possibly escaped as in JSON in a string. */
+    private val quotedAssignment = Regex(
+        """(?i)(?<![A-Za-z0-9])($SECRET_NAMES)(?![A-Za-z0-9])(\\?["'”’»`])?\s*(:=|=>|==?|:)\s*(\\?)(["'“”‘’«„`])""",
+    )
+
+    /** Names that are also ordinary words: "la clave: ..." introduces a sentence more often than a password. */
+    private val everydayWords = setOf("secret", "token", "clave")
+
+    /** An opening quote and the characters that may close it. */
+    private val closingQuotes = mapOf(
+        '"' to "\"", '\'' to "'", '`' to "`", '“' to "”\"", '”' to "”\"", '‘' to "’'", '’' to "’'", '«' to "»", '„' to "“”\"",
+    )
+
+    /** How far past the end of its line a closing quote is searched for. */
+    private const val MAX_CONTINUATION = 4096
+
+    private fun quotedSecrets(text: String): List<PiiMatch> {
+        val out = mutableListOf<PiiMatch>()
+        var cursor = 0
+        while (cursor < text.length) {
+            val match = quotedAssignment.find(text, cursor) ?: break
+            val (name, keyQuote, operator, escape, quote) = match.destructured
+            val start = match.range.last + 1
+            var end = closingQuoteAt(text, start, quote.single(), escaped = escape.isNotEmpty())
+            if (end < 0) {
+                // Never closed: everything up to the end of the line is taken to be the value.
+                end = lineEnd(text, start)
+                while (end > start && text[end - 1].isWhitespace()) end--
+            }
+            // In prose ("the secret: ...") an everyday word needs a value that does not read as a sentence.
+            val inProse = name.lowercase() in everydayWords && keyQuote.isEmpty() && operator == ":"
+            val value = text.substring(start, end)
+            if (looksLikeQuotedSecret(value, inProse)) out += PiiMatch(PiiKind.SECRET, start, end, value)
+            cursor = maxOf(end, match.range.last + 1)
+        }
+        return out
+    }
+
+    private fun lineEnd(text: String, from: Int): Int {
+        var i = from
+        while (i < text.length && text[i] != '\n' && text[i] != '\r') i++
+        return i
+    }
+
+    /**
+     * Offset where the value that starts at [start] ends, or -1 if the quote is never closed. A hand-written scan:
+     * a regex with alternation inside a repetition would overflow the stack on long input.
+     */
+    private fun closingQuoteAt(text: String, start: Int, open: Char, escaped: Boolean): Int {
+        val closers = closingQuotes.getValue(open)
+        val limit = minOf(text.length.toLong(), lineEnd(text, start).toLong() + MAX_CONTINUATION).toInt()
+        var i = start
+        var backslashes = 0
+        while (i < limit) {
+            val c = text[i]
+            if (c == '\\') {
+                backslashes++
+                i++
+                continue
+            }
+            // An apostrophe or a quote glued to a word ("it's") does not close the value.
+            if (c in closers && text.getOrNull(i + 1)?.isLetterOrDigit() != true) {
+                when {
+                    // JSON inside a string: the value closes with \" and a quote within it is written \\\".
+                    escaped -> if (backslashes % 4 == 1) return i - 1
+                    backslashes % 2 == 1 -> Unit
+                    // YAML writes a literal single quote twice.
+                    c == '\'' && text.getOrNull(i + 1) == '\'' -> i++
+                    else -> return i
+                }
+            }
+            backslashes = 0
+            i++
+        }
+        return -1
+    }
+
+    private fun looksLikeQuotedSecret(value: String, inProse: Boolean): Boolean {
+        if (value.trim().length < 6 || isMasked(value)) return false
+        if (value.none { it.isWhitespace() }) return looksLikeSecretValue(value)
+        if (knownSecretShapes.any { it.containsMatchIn(value) }) return true
+        // Words in quotes: a passphrase after a key, but after an everyday word only with a digit or an odd symbol.
+        return !inProse || value.any { it.isDigit() || !(it.isLetter() || it.isWhitespace() || it in ".,;:!?¡¿…-'’()") }
+    }
+
+    /** A placeholder left by [PiiGateway] (with any closing punctuation) is not a secret any more. */
+    private val maskedValue = Regex("""<(?:${PiiKind.entries.joinToString("|") { it.tag }})_\d{1,4}>[).\]}>:!?]*""")
+
+    private fun isMasked(value: String) = maskedValue.matches(value)
 
     private fun secrets(text: String): List<PiiMatch> {
         val out = mutableListOf<PiiMatch>()
@@ -277,7 +384,7 @@ object PiiDetector {
         }
         assignment.findAll(text).forEach { m ->
             val value = m.groups[1] ?: return@forEach
-            if (looksLikeSecretValue(value.value)) {
+            if (!isMasked(value.value) && looksLikeSecretValue(value.value)) {
                 out += PiiMatch(PiiKind.SECRET, value.range.first, value.range.last + 1, value.value)
             }
         }
