@@ -46,7 +46,11 @@ runs:
         distribution: temurin
         java-version: 21
 
+    # Off on the PC runner: its Gradle home persists, so the cache is never restored there, yet saving it deletes
+    # the downloaded jars. The repeated downloads end in HTTP 429 from Maven Central.
     - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      with:
+        cache-disabled: ${{ runner.environment == 'self-hosted' }}
 
     - name: Prepare the keystore
       shell: bash
