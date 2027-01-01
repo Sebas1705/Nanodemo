@@ -119,14 +119,54 @@ class PiiQuotedSecretTest {
         assertClean("password: \"ab c\"")
     }
 
-    @Test(timeout = 5_000)
-    fun `long and hostile input is handled quickly`() {
-        val long = "a ".repeat(500_000)
-        assertEquals(listOf(long), secrets("password: \"$long\""))
-        assertEquals(1, secrets("password: \"$long").size)
-        PiiDetector.detect("password: \"".repeat(20_000))
-        PiiDetector.detect("password: \"" + "\\".repeat(200_000))
-        PiiDetector.detect("password" + " ".repeat(200_000) + "x")
-        PiiDetector.detect("api " .repeat(50_000) + "password: \"" + "''".repeat(100_000))
+    // No time limits here: they depend on how busy the machine is. Instead the characters read are counted, which
+    // is the same everywhere and grows far past the budget as soon as a scan backtracks or turns quadratic.
+
+    @Test
+    fun `long and hostile input is read a bounded number of times`() {
+        val words = "a ".repeat(10_000)
+        assertEquals(listOf(words), secretsWithinBudget("password: \"$words\""))
+        assertEquals(1, secretsWithinBudget("password: \"$words").size)
+        listOf(
+            "password: \"".repeat(2_000),
+            "password: \"open\n".repeat(1_250),
+            "password: \"" + "\\".repeat(20_000),
+            "password" + " ".repeat(20_000) + "x",
+            "api ".repeat(2_500) + "password: \"" + "''".repeat(5_000),
+        ).forEach { secretsWithinBudget(it) }
     }
+
+    @Test(expected = ReadBudgetExceeded::class)
+    fun `the read budget stops a backtracking expression`() {
+        val text = "a".repeat(40)
+        Regex("(.*a){12}b").find(CountingText(text, budget = READS_PER_CHAR * text.length))
+    }
+
+    private fun secretsWithinBudget(text: String): List<String> =
+        PiiDetector.detect(CountingText(text, budget = READS_PER_CHAR * text.length))
+            .filter { it.kind == PiiKind.SECRET }
+            .map { it.value }
+
+    private companion object {
+        /** The detectors read each character up to about 300 times today; a runaway scan needs thousands. */
+        const val READS_PER_CHAR = 1_000L
+    }
+}
+
+private class ReadBudgetExceeded(message: String) : AssertionError(message)
+
+/** Counts how many characters are read and gives up past [budget], so a runaway scan fails instead of hanging. */
+private class CountingText(private val text: String, private val budget: Long) : CharSequence {
+    private var reads = 0L
+
+    override val length: Int get() = text.length
+
+    override fun get(index: Int): Char {
+        if (++reads > budget) throw ReadBudgetExceeded("read more than $budget characters of a text of $length")
+        return text[index]
+    }
+
+    override fun subSequence(startIndex: Int, endIndex: Int): CharSequence = text.substring(startIndex, endIndex)
+
+    override fun toString(): String = text
 }

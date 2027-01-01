@@ -91,7 +91,7 @@ object PiiValidators {
  */
 object PiiDetector {
 
-    fun detect(text: String, kinds: Set<PiiKind> = PiiKind.entries.toSet()): List<PiiMatch> {
+    fun detect(text: CharSequence, kinds: Set<PiiKind> = PiiKind.entries.toSet()): List<PiiMatch> {
         val taken = mutableListOf<PiiMatch>()
         fun offer(candidate: PiiMatch) {
             if (candidate.kind in kinds && taken.none { it.start < candidate.end && candidate.start < it.end }) taken += candidate
@@ -123,14 +123,14 @@ object PiiDetector {
 
     private val emailRegex = Regex("""(?<![\w.%+\-])[A-Za-z0-9][A-Za-z0-9._%+\-]*@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}""")
 
-    private fun emails(text: String) =
+    private fun emails(text: CharSequence) =
         emailRegex.findAll(text).map { PiiMatch(PiiKind.EMAIL, it.range.first, it.range.last + 1, it.value) }.toList()
 
     // ---- IBAN ---------------------------------------------------------------------------------------------
 
     private val ibanRegex = Regex("""(?<![A-Za-z0-9])[A-Za-z]{2}\d{2}(?:[ \-]?[A-Za-z0-9]{1,4}){3,9}(?![A-Za-z0-9])""")
 
-    private fun ibans(text: String): List<PiiMatch> = ibanRegex.findAll(text).mapNotNull { match ->
+    private fun ibans(text: CharSequence): List<PiiMatch> = ibanRegex.findAll(text).mapNotNull { match ->
         // The regex may swallow trailing words ("... 1332 AND"): shrink from the right until the checksum holds.
         val groups = Regex("""[ \-]?[A-Za-z0-9]{1,4}""").findAll(match.value).toList()
         for (count in groups.size downTo 3) {
@@ -147,7 +147,7 @@ object PiiDetector {
 
     private val cardRegex = Regex("""(?<![\w\-])\d(?:[ \-]?\d){12,18}(?![\w\-]?\d)""")
 
-    private fun cards(text: String): List<PiiMatch> = cardRegex.findAll(text).mapNotNull { match ->
+    private fun cards(text: CharSequence): List<PiiMatch> = cardRegex.findAll(text).mapNotNull { match ->
         val digits = match.value.filter { it.isDigit() }
         // Real issuers start with 3..6 (Amex, Visa, Mastercard, Discover, UnionPay...) and pass Luhn: 16-digit order
         // numbers or tracking ids almost never satisfy both.
@@ -163,7 +163,7 @@ object PiiDetector {
     private val dniRegex = Regex("""(?<![\w])(\d{8})[ \-]?([A-Za-z])(?![\w])""")
     private val nieRegex = Regex("""(?<![\w])([XYZxyz])[ \-]?(\d{7})[ \-]?([A-Za-z])(?![\w])""")
 
-    private fun spanishIds(text: String): List<PiiMatch> {
+    private fun spanishIds(text: CharSequence): List<PiiMatch> {
         val out = mutableListOf<PiiMatch>()
         dniRegex.findAll(text).forEach {
             if (PiiValidators.dni(it.groupValues[1], it.groupValues[2][0])) {
@@ -183,7 +183,7 @@ object PiiDetector {
     private val ipRegex = Regex("""(?<![\w.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\w]|\.\d)""")
     private val versionContext = Regex("""(?:\bv|version|versión|versao|ver\.?)\s*$""", RegexOption.IGNORE_CASE)
 
-    private fun ips(text: String): List<PiiMatch> = ipRegex.findAll(text).mapNotNull { match ->
+    private fun ips(text: CharSequence): List<PiiMatch> = ipRegex.findAll(text).mapNotNull { match ->
         val before = text.substring(maxOf(0, match.range.first - 12), match.range.first)
         val loopback = match.value.startsWith("127.") || match.value == "0.0.0.0"
         // A four-part number right after "v" / "version" is a build number, and loopback is not personal.
@@ -203,7 +203,7 @@ object PiiDetector {
     // North American style without the +: (415) 555-2671, 415-555-2671, 415.555.2671.
     private val northAmericanPhone = Regex("""(?<![\w\-])(?:\(\d{3}\)[ ]?|\d{3}[ .\-])\d{3}[ .\-]\d{4}(?![\w]|[.\-]\d)""")
 
-    private fun phones(text: String): List<PiiMatch> {
+    private fun phones(text: CharSequence): List<PiiMatch> {
         val out = mutableListOf<PiiMatch>()
         for (regex in listOf(spanishPhone, internationalPhone, northAmericanPhone)) {
             regex.findAll(text).forEach { match ->
@@ -228,7 +228,7 @@ object PiiDetector {
     private val userInfo = Regex("""(?i)^[a-z]+://[^/\s:@]+:[^/\s@]+@""")
     private val tokenSegment = Regex("""/[A-Za-z0-9_\-]{24,}(?=[/?#]|$)""")
 
-    private fun urls(text: String): List<PiiMatch> = urlRegex.findAll(text).mapNotNull { match ->
+    private fun urls(text: CharSequence): List<PiiMatch> = urlRegex.findAll(text).mapNotNull { match ->
         val url = match.value.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}')
         val tokenLikePath = tokenSegment.findAll(url.substringBefore('?').substringBefore('#')).any { seg ->
             val s = seg.value.drop(1)
@@ -246,7 +246,7 @@ object PiiDetector {
     private val privateKeyHeader = Regex("""-----BEGIN ((?:[A-Z0-9_-]+ )*PRIVATE KEY(?: BLOCK)?)-----""")
     private const val KEY_LINE_BREAK = """(?:\r\n|\n|\r|\\r\\n|\\n|\\r)"""
 
-    private fun privateKeys(text: String): List<PiiMatch> {
+    private fun privateKeys(text: CharSequence): List<PiiMatch> {
         val matches = mutableListOf<PiiMatch>()
         var cursor = 0
         while (cursor < text.length) {
@@ -303,7 +303,7 @@ object PiiDetector {
     /** How far past the end of its line a closing quote is searched for. */
     private const val MAX_CONTINUATION = 4096
 
-    private fun quotedSecrets(text: String): List<PiiMatch> {
+    private fun quotedSecrets(text: CharSequence): List<PiiMatch> {
         val out = mutableListOf<PiiMatch>()
         var cursor = 0
         while (cursor < text.length) {
@@ -325,7 +325,7 @@ object PiiDetector {
         return out
     }
 
-    private fun lineEnd(text: String, from: Int): Int {
+    private fun lineEnd(text: CharSequence, from: Int): Int {
         var i = from
         while (i < text.length && text[i] != '\n' && text[i] != '\r') i++
         return i
@@ -335,7 +335,7 @@ object PiiDetector {
      * Offset where the value that starts at [start] ends, or -1 if the quote is never closed. A hand-written scan:
      * a regex with alternation inside a repetition would overflow the stack on long input.
      */
-    private fun closingQuoteAt(text: String, start: Int, open: Char, escaped: Boolean): Int {
+    private fun closingQuoteAt(text: CharSequence, start: Int, open: Char, escaped: Boolean): Int {
         val closers = closingQuotes.getValue(open)
         val limit = minOf(text.length.toLong(), lineEnd(text, start).toLong() + MAX_CONTINUATION).toInt()
         var i = start
@@ -377,7 +377,7 @@ object PiiDetector {
 
     private fun isMasked(value: String) = maskedValue.matches(value)
 
-    private fun secrets(text: String): List<PiiMatch> {
+    private fun secrets(text: CharSequence): List<PiiMatch> {
         val out = mutableListOf<PiiMatch>()
         for (regex in knownSecretShapes) {
             regex.findAll(text).forEach { out += PiiMatch(PiiKind.SECRET, it.range.first, it.range.last + 1, it.value) }
