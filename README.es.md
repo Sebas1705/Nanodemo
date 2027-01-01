@@ -184,19 +184,16 @@ Foundation Models framework de Apple).
     motor. Sirve para medir la diferencia real con las métricas de cada
     respuesta (⚡ primer token, tok/s).
 
-## Lab (en curso, todavía no está en `main`)
+## Lab
 
 El **Lab** es un banco de pruebas de *arquitecturas* de IA (lo que se construye alrededor de un
-modelo) y de *medición*, que usa los mismos cinco tiers para poder probar cualquier arquitectura
-sobre cualquier motor. **No está en `main`**: vive en la rama `lab-integration` (un módulo nuevo
-`feature:lab` y una base `runStep` en el repositorio de inferencia) y se describe en el
-`docs/LAB.md` de esa rama. Según ese documento, la rama tiene un sandbox, un RAG on-device, un
-agente ReAct con herramientas, un router híbrido edge/cloud con pasarela de PII,
-planificador/ejecutor/crítico con LLM-as-judge y self-consistency, una suite de benchmark de 22
-tareas, mediciones de escalado de contexto y de saturación térmica, experimentos de gestión de
-contexto y de guardrails, y mediciones móviles (memoria, batería, temperatura) por generación.
-Su tabla de estado aún marca algunos experimentos como en curso o planificados, y nada de su UI se
-ha probado en un dispositivo. Hasta que se fusione, nada de esto va en la app publicada.
+modelo) y de *medición*, sobre los mismos cinco tiers para poder probar cualquier arquitectura en
+cualquier motor: RAG en el móvil y RAG visual, un agente ReAct, un router híbrido edge/cloud con
+pasarela de datos personales, planificador/ejecutor/crítico y modelo como juez, gestión de
+contexto, guardarraíles, visión en el dispositivo con pipelines híbrido y de privacidad,
+benchmarks de texto y multimodal, escalado de contexto y saturación térmica.
+[docs/LAB.md](docs/LAB.md) (en inglés) recoge cada experimento y qué se ha comprobado en un
+dispositivo y qué no.
 
 ## Arquitectura (multi-módulo, clean architecture)
 
@@ -236,6 +233,9 @@ La app está dividida en módulos Gradle por capa (convention plugins en
   arranque común de Firebase (inicialización manual, sin `google-services`) y
   los proveedores de Analytics y Crashlytics, detrás de los contratos
   `AnalyticsTracker` y `ErrorReporter` de `core:common`.
+- **`data:vision`** — visión en el dispositivo con MediaPipe (objetos, escena, caras y
+  embeddings de imagen) y operaciones sobre imágenes.
+- **`feature:lab`** — los experimentos del Lab (ver [docs/LAB.md](docs/LAB.md)).
 - **`feature:chat`** / **`compare`** / **`config`** / **`device`** /
   **`stats`** / **`history`** — una pantalla + su propio `@HiltViewModel` cada
   una.

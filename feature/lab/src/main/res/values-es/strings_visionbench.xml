@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visionbench_intro">Los motores responden a las mismas preguntas sobre imágenes que dibuja la propia app, así que la respuesta correcta se conoce. Prueba varios tamaños para ver cuánta resolución necesita cada modelo y cuánto cuesta subirla.</string>
+    <string name="visionbench_engines">Motores</string>
+    <string name="visionbench_sizes">Tamaño de imagen</string>
+    <string name="visionbench_size">%1$d px</string>
+    <string name="visionbench_requests">Peticiones de esta ejecución: %1$d, enviadas de una en una. Los planes gratuitos limitan las peticiones por minuto y por día, así que las ejecuciones largas incluyen esperas.</string>
+    <string name="visionbench_run">Ejecutar el benchmark</string>
+    <string name="visionbench_progress">%1$d de %2$d · %3$s</string>
+    <string name="visionbench_summary">Resumen</string>
+    <string name="visionbench_copy_csv">Copiar resultados como CSV</string>
+    <string name="visionbench_tasks">Pruebas</string>
+    <string name="visionbench_row_title">Motor %1$s a %2$d px</string>
+    <string name="visionbench_row_passed">%1$d de %2$d superadas</string>
+    <string name="visionbench_row_score">puntuación %1$d%%</string>
+    <string name="visionbench_row_latency">media %1$s</string>
+    <string name="visionbench_row_upload">subida media %1$s</string>
+    <string name="visionbench_row_errors">errores %1$d</string>
+    <string name="visionbench_task_count">Contar</string>
+    <string name="visionbench_task_color">Color</string>
+    <string name="visionbench_task_spatial">Posición en el espacio</string>
+    <string name="visionbench_task_ocr">Leer texto grande</string>
+    <string name="visionbench_task_small_text">Leer texto pequeño</string>
+    <string name="visionbench_task_sum">Cálculo en una imagen</string>
+    <string name="visionbench_task_chart">Leer un gráfico</string>
+    <string name="visionbench_task_receipt">Leer un ticket</string>
+</resources>

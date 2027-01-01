@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import es.sebas1705.nanodemo.core.ui.DemoColors
 import es.sebas1705.nanodemo.core.ui.readoutStyle
 import es.sebas1705.nanodemo.domain.models.InferenceTier
+import es.sebas1705.nanodemo.domain.models.readableError
 
 /**
  * Piezas del lenguaje visual de "chat de IA" que comparten TODAS las pantallas (nacieron en el Chat):
@@ -151,7 +152,7 @@ fun ErrorCard(message: String, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(Icons.Filled.ErrorOutline, contentDescription = null, tint = DemoColors.Danger)
-        Text(message, style = MaterialTheme.typography.bodyMedium, color = DemoColors.Ink)
+        Text(readableError(message), style = MaterialTheme.typography.bodyMedium, color = DemoColors.Ink)
     }
 }
 
