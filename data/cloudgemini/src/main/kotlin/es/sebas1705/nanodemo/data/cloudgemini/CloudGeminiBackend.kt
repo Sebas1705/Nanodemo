@@ -19,6 +19,8 @@ import es.sebas1705.nanodemo.domain.models.InferenceBackend
 import es.sebas1705.nanodemo.domain.models.Role
 import es.sebas1705.nanodemo.domain.models.TierAvailability
 import es.sebas1705.nanodemo.domain.models.TierCapabilities
+import es.sebas1705.nanodemo.domain.models.abortOnCancel
+import es.sebas1705.nanodemo.domain.models.cloudOutputLimit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -162,43 +164,47 @@ class CloudGeminiBackend @Inject constructor(
             requestMethod = "POST"
             doOutput = true
             connectTimeout = 15_000
-            readTimeout = 30_000
+            // The first chunk only arrives after the model has finished reasoning, which can take most of a minute.
+            readTimeout = 90_000
             setRequestProperty("Content-Type", "application/json")
         }
         Log.d(TAG, "streamRequest: POST a $CLOUD_MODEL:streamGenerateContent (extraTurns=${extraTurns.size})")
         try {
-            val body = buildRequestBody(history, config, texts, extraTurns)
-            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            // The reads below block their thread: closing the connection is what makes cancelling take effect.
+            return abortOnCancel(abort = { connection.disconnect() }) {
+                val body = buildRequestBody(history, config, texts, extraTurns)
+                connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
 
-            if (connection.responseCode !in 200..299) {
-                val errorBody = connection.errorStream?.bufferedReader()?.readText().orEmpty()
-                error("HTTP ${connection.responseCode}: $errorBody")
-            }
+                if (connection.responseCode !in 200..299) {
+                    val errorBody = connection.errorStream?.bufferedReader()?.readText().orEmpty()
+                    error("HTTP ${connection.responseCode}: $errorBody")
+                }
 
-            var functionCall: FunctionCallInfo? = null
-            var grounding: GroundingInfo? = null
-            // La respuesta es Server-Sent Events: cada evento es una línea
-            // "data: {...}" con un chunk de GenerateContentResponse en JSON.
-            connection.inputStream.bufferedReader().use { reader ->
-                while (true) {
-                    val line = reader.readLine() ?: break
-                    if (!line.startsWith("data:")) continue
-                    val json = line.removePrefix("data:").trim()
-                    if (json.isEmpty()) continue
-                    val chunk = JSONObject(json)
-                    chunk.optJSONObject("usageMetadata")?.let { usage ->
-                        lastResponseTokens = usage.optInt("candidatesTokenCount", -1).takeIf { it >= 0 }
-                    }
-                    extractFunctionCall(chunk)?.let { functionCall = it }
-                    extractGrounding(chunk)?.let { grounding = it }
-                    val text = extractText(chunk)
-                    if (text.isNotEmpty()) {
-                        Log.v(TAG, "chunk: \"$text\"")
-                        onText(text)
+                var functionCall: FunctionCallInfo? = null
+                var grounding: GroundingInfo? = null
+                // La respuesta es Server-Sent Events: cada evento es una línea
+                // "data: {...}" con un chunk de GenerateContentResponse en JSON.
+                connection.inputStream.bufferedReader().use { reader ->
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (!line.startsWith("data:")) continue
+                        val json = line.removePrefix("data:").trim()
+                        if (json.isEmpty()) continue
+                        val chunk = JSONObject(json)
+                        chunk.optJSONObject("usageMetadata")?.let { usage ->
+                            lastResponseTokens = usage.optInt("candidatesTokenCount", -1).takeIf { it >= 0 }
+                        }
+                        extractFunctionCall(chunk)?.let { functionCall = it }
+                        extractGrounding(chunk)?.let { grounding = it }
+                        val text = extractText(chunk)
+                        if (text.isNotEmpty()) {
+                            Log.v(TAG, "chunk: \"$text\"")
+                            onText(text)
+                        }
                     }
                 }
+                StreamResult(functionCall, grounding)
             }
-            return StreamResult(functionCall, grounding)
         } finally {
             connection.disconnect()
         }
@@ -249,7 +255,7 @@ class CloudGeminiBackend @Inject constructor(
         config.temperature?.let { generationConfig.put("temperature", it) }
         config.topK?.let { generationConfig.put("topK", it) }
         config.topP?.let { generationConfig.put("topP", it) }
-        config.maxOutputTokens?.let { generationConfig.put("maxOutputTokens", it) }
+        cloudOutputLimit(config.maxOutputTokens)?.let { generationConfig.put("maxOutputTokens", it) }
         if (config.jsonMode) generationConfig.put("responseMimeType", "application/json")
         if (generationConfig.length() > 0) body.put("generationConfig", generationConfig)
 
